@@ -55,7 +55,48 @@
     inset: -20px;
     z-index: 0;
     background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 54%, var(--sky-horizon) 100%);
-    transition: background 1.8s ease;
+    transition: background 1.8s ease, opacity 0.8s ease;
+  }
+
+  /* macOS Lockscreen Live Video Background */
+  #bg-video {
+    position: fixed;
+    inset: -16px;
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    object-fit: cover;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(calc(var(--px) * 0.25), calc(var(--py) * 0.2), 0) scale(1.03);
+    transition: opacity 0.9s ease;
+  }
+
+  body.video-mode #bg-video {
+    opacity: 1;
+  }
+
+  body.video-mode .mountains,
+  body.video-mode #mist-band,
+  body.video-mode #celestial {
+    opacity: 0 !important;
+  }
+
+  #video-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 42%, rgba(8, 12, 20, 0.12), rgba(6, 10, 18, 0.72));
+    transition: opacity 0.6s ease;
+  }
+
+  body.video-mode .glass-card {
+    background: rgba(14, 20, 32, 0.44);
+    border-color: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(28px) saturate(160%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
   }
 
   #lightning {
@@ -493,6 +534,8 @@
   <div id="lightning"></div>
   <div id="celestial"></div>
   <div id="glow"></div>
+  <video id="bg-video" autoplay muted loop playsinline></video>
+  <div id="video-scrim" aria-hidden="true"></div>
 
   <div class="mountains" aria-hidden="true">
     <svg class="mountain-layer mountain-far" viewBox="0 0 1440 360" preserveAspectRatio="none">
@@ -572,14 +615,20 @@
     showCalendarGrid: true,
     showGregorian: true,
     showWeather: true,
+    showSunMoon: true,
+    showPollution: true,
     enableAnimations: true,
-    parallax: true
+    parallax: true,
+    videoEnabled: false,
+    videoUrl: "",
+    videoDim: 25
   };
   let paused = false;
   let lastCalendarKey = "";
   let currentWeather = null;
   let currentAqi = null;
   let activeCondition = "clear";
+  let activeVideoUrl = "";
 
   const timeEl = document.getElementById("time");
   const jalaliEl = document.getElementById("jalali-date");
@@ -607,6 +656,8 @@
   const smogVeilEl = document.getElementById("smog-veil");
   const mountainFarEl = document.querySelector(".mountain-far");
   const mountainMidEl = document.querySelector(".mountain-mid");
+  const bgVideoEl = document.getElementById("bg-video");
+  const videoScrimEl = document.getElementById("video-scrim");
 
   const PERSIAN_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
   const WEEKDAYS_SHORT = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
@@ -845,7 +896,10 @@
 
     celestialEl.style.left = `${xPct}%`;
     celestialEl.style.top = `${yPct}%`;
-    celestialEl.style.opacity = isOvercast ? "0.18" : (phase === "dawn" || phase === "dusk" ? "0.78" : "0.92");
+    celestialEl.style.display = cfg.showSunMoon ? "" : "none";
+    celestialEl.style.opacity = !cfg.showSunMoon
+      ? "0"
+      : (isOvercast ? "0.18" : (phase === "dawn" || phase === "dusk" ? "0.78" : "0.92"));
 
     if (isDayArc) {
       celestialEl.style.background = "radial-gradient(circle, #fffbeb 18%, #fde68a 52%, rgba(251, 191, 36, 0) 74%)";
@@ -860,24 +914,52 @@
     const visMeters = Number(currentWeather?.current?.visibility ?? 25000);
     const visKm = Math.max(0.2, visMeters / 1000);
 
-    // Pollution opacity scales from 0 (AQI <= 45) up to ~0.78 (AQI >= 250)
-    const pollutionFactor = Math.max(0, Math.min(1, (aqi - 45) / 205));
-    // Visibility haze factor scales from 0 (>= 22km) up to 1 (<= 1.5km)
-    const visHaze = Math.max(0, Math.min(1, (22 - visKm) / 20.5));
+    const pollutionFactor = cfg.showPollution ? Math.max(0, Math.min(1, (aqi - 45) / 205)) : 0;
+    const visHaze = cfg.showPollution ? Math.max(0, Math.min(1, (22 - visKm) / 20.5)) : 0;
     const combinedHaze = Math.max(pollutionFactor, visHaze * 0.85);
 
     if (smogVeilEl) {
       smogVeilEl.style.opacity = (pollutionFactor * 0.82).toFixed(3);
     }
     if (mountainFarEl) {
-      mountainFarEl.style.filter = `blur(${(combinedHaze * 3.6).toFixed(2)}px)`;
+      mountainFarEl.style.filter = combinedHaze > 0.01 ? `blur(${(combinedHaze * 3.6).toFixed(2)}px)` : "none";
       mountainFarEl.style.opacity = (1 - combinedHaze * 0.52).toFixed(3);
     }
     if (mountainMidEl) {
-      mountainMidEl.style.filter = `blur(${(combinedHaze * 1.4).toFixed(2)}px)`;
+      mountainMidEl.style.filter = combinedHaze > 0.01 ? `blur(${(combinedHaze * 1.4).toFixed(2)}px)` : "none";
       mountainMidEl.style.opacity = (1 - combinedHaze * 0.25).toFixed(3);
     }
   }
+
+  function updateVideoBackground() {
+    const useVideo = Boolean(cfg.videoEnabled && cfg.videoUrl);
+    if (useVideo) {
+      document.body.classList.add("video-mode");
+      videoScrimEl.style.opacity = (Math.max(0, Math.min(80, cfg.videoDim)) / 100).toFixed(2);
+      if (activeVideoUrl !== cfg.videoUrl) {
+        activeVideoUrl = cfg.videoUrl;
+        bgVideoEl.src = cfg.videoUrl;
+        bgVideoEl.load();
+      }
+      if (!paused) {
+        bgVideoEl.play().catch(() => {});
+      }
+    } else {
+      document.body.classList.remove("video-mode");
+      videoScrimEl.style.opacity = "0";
+      if (activeVideoUrl) {
+        activeVideoUrl = "";
+        bgVideoEl.pause();
+        bgVideoEl.removeAttribute("src");
+        bgVideoEl.load();
+      }
+    }
+  }
+
+  bgVideoEl.addEventListener("error", () => {
+    document.body.classList.remove("video-mode");
+    videoScrimEl.style.opacity = "0";
+  });
 
   /* Weather Particle Engine */
   const canvas = document.getElementById("fx-canvas");
@@ -967,7 +1049,7 @@
     }
 
     const aqi = Number(currentAqi?.current?.us_aqi ?? 0);
-    if (aqi > 90) {
+    if (cfg.showPollution && aqi > 90) {
       const smogCount = Math.min(70, Math.round((aqi - 80) / 3));
       for (let i = 0; i < smogCount; i++) {
         particles.push({
@@ -1313,15 +1395,29 @@
         cfg.showWeather = Boolean(p.showweather.value);
         if (cfg.showWeather && !currentWeather) fetchTehranWeather();
       }
+      if (p.showsunmoon !== undefined) cfg.showSunMoon = Boolean(p.showsunmoon.value);
+      if (p.showpollution !== undefined) {
+        cfg.showPollution = Boolean(p.showpollution.value);
+        initParticles();
+      }
       if (p.enableanimations !== undefined) cfg.enableAnimations = Boolean(p.enableanimations.value);
       if (p.parallax !== undefined) cfg.parallax = Boolean(p.parallax.value);
+      if (p.videoenabled !== undefined) cfg.videoEnabled = Boolean(p.videoenabled.value);
+      if (p.videourl !== undefined) cfg.videoUrl = String(p.videourl.value || "");
+      if (p.videodim !== undefined) cfg.videoDim = Number(p.videodim.value);
       lastCalendarKey = "";
+      updateVideoBackground();
       tick();
       if (currentWeather) renderWeather(currentWeather);
     },
     setPaused(v) {
       paused = !!v;
-      if (!paused) tick();
+      if (paused) {
+        bgVideoEl.pause();
+      } else {
+        if (cfg.videoEnabled && activeVideoUrl) bgVideoEl.play().catch(() => {});
+        tick();
+      }
     }
   };
 

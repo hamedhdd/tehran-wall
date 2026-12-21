@@ -46,6 +46,11 @@ Created automatically next to `tehran-wall.exe` on first launch:
 | `show_calendar_grid` | `true` | Show monthly Jalali calendar with Iranian holidays |
 | `show_gregorian` | `true` | Show Gregorian date subtitle |
 | `show_weather` | `true` | Show live Tehran weather, AQI, visibility, and 4-day forecast |
+| `show_sun_moon` | `true` | Show or hide the sun/moon celestial body |
+| `show_pollution` | `true` | Show or hide the AQI air pollution smog & visibility haze |
+| `video_enabled` | `false` | Enable optional macOS lockscreen-style looping video background |
+| `video_path` | `""` | Local path to `.mp4` / `.webm` / `.mov` background video |
+| `video_dim` | `25` | Dark vignette scrim opacity (`0–75%`) over background video |
 | `enable_animations` | `true` | Enable particle and sky animations |
 | `parallax` | `true` | Enable mouse parallax |
 

@@ -2,6 +2,12 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.2.0] - 2026-12-21
+
+### Added
+- **Optional Live Video Background (macOS Lockscreen Style)**: Choose any local `.mp4` / `.webm` / `.mov` video via native file picker in **Settings...**, streamed efficiently with HTTP `206 Partial Content` Range requests behind floating frosted-glass clock, Jalali calendar, and Tehran weather cards, with adjustable dim scrim (`0–75%`).
+- **Independent Show/Hide Toggles**: Added **Show sun / moon in sky** (`show_sun_moon`) and **Show air pollution & haze effect** (`show_pollution`) in Settings and `config.json`.
+
 ## [1.1.1] - 2026-12-21
 
 ### Removed

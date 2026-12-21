@@ -13,8 +13,10 @@
       "showcalendargrid": { "order": 4, "text": "Show Monthly Jalali Calendar", "type": "bool", "value": true },
       "showgregorian": { "order": 5, "text": "Show Gregorian Subtitle", "type": "bool", "value": true },
       "showweather": { "order": 6, "text": "Show Tehran Weather & Forecast", "type": "bool", "value": true },
-      "enableanimations": { "order": 7, "text": "Dynamic Sky & Weather Animations", "type": "bool", "value": true },
-      "parallax": { "order": 8, "text": "Interactive Mouse Parallax", "type": "bool", "value": true }
+      "showsunmoon": { "order": 7, "text": "Show Sun / Moon", "type": "bool", "value": true },
+      "showpollution": { "order": 8, "text": "Show Air Pollution & Haze", "type": "bool", "value": true },
+      "enableanimations": { "order": 9, "text": "Dynamic Sky & Weather Animations", "type": "bool", "value": true },
+      "parallax": { "order": 10, "text": "Interactive Mouse Parallax", "type": "bool", "value": true }
     }
   }
 }

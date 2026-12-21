@@ -26,8 +26,13 @@ pub struct Config {
     pub show_calendar_grid: bool,
     pub show_gregorian: bool,
     pub show_weather: bool,
+    pub show_sun_moon: bool,
+    pub show_pollution: bool,
     pub enable_animations: bool,
     pub parallax: bool,
+    pub video_enabled: bool,
+    pub video_path: String,
+    pub video_dim: u8,
 }
 
 impl Default for Config {
@@ -46,8 +51,13 @@ impl Default for Config {
             show_calendar_grid: true,
             show_gregorian: true,
             show_weather: true,
+            show_sun_moon: true,
+            show_pollution: true,
             enable_animations: true,
             parallax: true,
+            video_enabled: false,
+            video_path: String::new(),
+            video_dim: 25,
         }
     }
 }

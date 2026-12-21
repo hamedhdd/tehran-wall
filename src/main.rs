@@ -11,7 +11,7 @@ use crate::config::{apply_start_with_windows, Config, PortablePaths};
 use crate::settings::SettingsWindow;
 use crate::updater::UpdateOutcome;
 use std::process::Command;
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc, RwLock};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
@@ -24,6 +24,8 @@ use windows::Win32::System::Threading::CreateMutexW;
 pub enum AppEvent {
     UpdateResult(Result<UpdateOutcome, String>),
     SaveSettings(Config),
+    BrowseVideo,
+    VideoPicked(String),
 }
 
 fn ensure_single_instance() -> bool {
@@ -52,6 +54,7 @@ fn main() {
     }
 
     let mut cfg = Config::load_or_create(&paths.config_path);
+    let video_path_shared = Arc::new(RwLock::new(cfg.video_path.clone()));
 
     let event_loop = EventLoopBuilder::<AppEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -72,9 +75,14 @@ fn main() {
     let wallpaper_hwnd = window.hwnd();
     let wallpaper_win_id = window.id();
 
-    let (webview, _web_context) =
-        webview::build_webview(&window, &paths.theme_dir, &paths.webview_cache_dir, &cfg)
-            .expect("webview build failed");
+    let (webview, _web_context) = webview::build_webview(
+        &window,
+        &paths.theme_dir,
+        &paths.webview_cache_dir,
+        &cfg,
+        video_path_shared.clone(),
+    )
+    .expect("webview build failed");
 
     desktop::attach_to_desktop(wallpaper_hwnd, &cfg.display);
 
@@ -160,9 +168,25 @@ fn main() {
                     Ok(UpdateOutcome::UpToDate) | Err(_) => {}
                 }
             }
+            Event::UserEvent(AppEvent::BrowseVideo) => {
+                let bg_proxy = proxy.clone();
+                std::thread::spawn(move || {
+                    if let Some(picked) = settings::pick_video_file() {
+                        let _ = bg_proxy.send_event(AppEvent::VideoPicked(picked));
+                    }
+                });
+            }
+            Event::UserEvent(AppEvent::VideoPicked(path)) => {
+                if let Some(ref sw) = settings_win {
+                    sw.set_video_path(&path);
+                }
+            }
             Event::UserEvent(AppEvent::SaveSettings(new_cfg)) => {
                 let display_changed = cfg.display != new_cfg.display;
                 let startup_changed = cfg.start_with_windows != new_cfg.start_with_windows;
+                if let Ok(mut guard) = video_path_shared.write() {
+                    *guard = new_cfg.video_path.clone();
+                }
                 cfg = new_cfg;
                 let _ = cfg.save(&paths.config_path);
                 if startup_changed {

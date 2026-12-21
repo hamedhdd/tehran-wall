@@ -1,9 +1,15 @@
 use crate::config::Config;
-use std::fs;
+use std::collections::hash_map::DefaultHasher;
+use std::fs::{self, File};
+use std::hash::{Hash, Hasher};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
 use tao::window::Window;
 use wry::http::Response;
 use wry::{WebContext, WebView, WebViewBuilder};
+
+const MAX_CHUNK_BYTES: u64 = 2 * 1024 * 1024;
 
 fn mime_for_path(path: &Path) -> &'static str {
     match path
@@ -23,7 +29,96 @@ fn mime_for_path(path: &Path) -> &'static str {
         "webp" => "image/webp",
         "woff2" => "font/woff2",
         "woff" => "font/woff",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
+        "ogg" | "ogv" => "video/ogg",
         _ => "application/octet-stream",
+    }
+}
+
+fn serve_video_with_range(video_path: &Path, range_header: Option<&str>) -> Response<std::borrow::Cow<'static, [u8]>> {
+    let mut file = match File::open(video_path) {
+        Ok(f) => f,
+        Err(_) => {
+            return Response::builder()
+                .status(404)
+                .header("Content-Type", "text/plain; charset=utf-8")
+                .body(b"Video not found".to_vec().into())
+                .unwrap();
+        }
+    };
+
+    let total_len = match file.metadata() {
+        Ok(m) => m.len(),
+        Err(_) => 0,
+    };
+    if total_len == 0 {
+        return Response::builder()
+            .status(404)
+            .body(b"Empty video".to_vec().into())
+            .unwrap();
+    }
+
+    let mime = mime_for_path(video_path);
+
+    if let Some(rh) = range_header {
+        if let Some(spec) = rh.strip_prefix("bytes=") {
+            let first_range = spec.split(',').next().unwrap_or("").trim();
+            let mut parts = first_range.split('-');
+            let start_str = parts.next().unwrap_or("");
+            let end_str = parts.next().unwrap_or("");
+
+            let start: u64 = start_str.parse().unwrap_or(0).min(total_len.saturating_sub(1));
+            let requested_end: u64 = if end_str.is_empty() {
+                (start + MAX_CHUNK_BYTES - 1).min(total_len - 1)
+            } else {
+                end_str
+                    .parse::<u64>()
+                    .unwrap_or(total_len - 1)
+                    .min(start + MAX_CHUNK_BYTES - 1)
+                    .min(total_len - 1)
+            };
+
+            let chunk_len = requested_end.saturating_sub(start) + 1;
+            let mut buf = vec![0u8; chunk_len as usize];
+            if file.seek(SeekFrom::Start(start)).is_ok() && file.read_exact(&mut buf).is_ok() {
+                return Response::builder()
+                    .status(206)
+                    .header("Content-Type", mime)
+                    .header("Accept-Ranges", "bytes")
+                    .header("Content-Range", format!("bytes {start}-{requested_end}/{total_len}"))
+                    .header("Content-Length", chunk_len.to_string())
+                    .header("Cache-Control", "no-store")
+                    .body(buf.into())
+                    .unwrap();
+            }
+        }
+    }
+
+    // Fallback: return first chunk or whole file if small
+    let read_len = total_len.min(MAX_CHUNK_BYTES);
+    let mut buf = vec![0u8; read_len as usize];
+    let _ = file.read_exact(&mut buf);
+    if read_len < total_len {
+        Response::builder()
+            .status(206)
+            .header("Content-Type", mime)
+            .header("Accept-Ranges", "bytes")
+            .header("Content-Range", format!("bytes 0-{}/{total_len}", read_len - 1))
+            .header("Content-Length", read_len.to_string())
+            .header("Cache-Control", "no-store")
+            .body(buf.into())
+            .unwrap()
+    } else {
+        Response::builder()
+            .status(200)
+            .header("Content-Type", mime)
+            .header("Accept-Ranges", "bytes")
+            .header("Content-Length", total_len.to_string())
+            .header("Cache-Control", "no-store")
+            .body(buf.into())
+            .unwrap()
     }
 }
 
@@ -32,6 +127,7 @@ pub fn build_webview(
     theme_dir: &Path,
     cache_dir: &Path,
     cfg: &Config,
+    video_path_shared: Arc<RwLock<String>>,
 ) -> Result<(WebView, WebContext), String> {
     let _ = fs::create_dir_all(cache_dir);
     let mut web_context = WebContext::new(Some(cache_dir.to_path_buf()));
@@ -41,6 +137,18 @@ pub fn build_webview(
     let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_custom_protocol("theme".into(), move |_id, request| {
             let req_path = request.uri().path().trim_start_matches('/');
+            if req_path == "__bg_video" {
+                let path_str = video_path_shared
+                    .read()
+                    .map(|g| g.clone())
+                    .unwrap_or_default();
+                let range_hdr = request
+                    .headers()
+                    .get("range")
+                    .and_then(|v| v.to_str().ok());
+                return serve_video_with_range(Path::new(&path_str), range_hdr);
+            }
+
             let rel = if req_path.is_empty() {
                 "index.html"
             } else {
@@ -77,6 +185,15 @@ pub fn build_webview(
     Ok((webview, web_context))
 }
 
+fn video_url_for_config(cfg: &Config) -> String {
+    if !cfg.video_enabled || cfg.video_path.trim().is_empty() {
+        return String::new();
+    }
+    let mut hasher = DefaultHasher::new();
+    cfg.video_path.hash(&mut hasher);
+    format!("http://theme.localhost/__bg_video?v={:x}", hasher.finish())
+}
+
 pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
     serde_json::json!({
         "schemecolor": { "value": cfg.accent_color },
@@ -86,8 +203,13 @@ pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
         "showcalendargrid": { "value": cfg.show_calendar_grid },
         "showgregorian": { "value": cfg.show_gregorian },
         "showweather": { "value": cfg.show_weather },
+        "showsunmoon": { "value": cfg.show_sun_moon },
+        "showpollution": { "value": cfg.show_pollution },
         "enableanimations": { "value": cfg.enable_animations },
-        "parallax": { "value": cfg.parallax }
+        "parallax": { "value": cfg.parallax },
+        "videoenabled": { "value": cfg.video_enabled && !cfg.video_path.trim().is_empty() },
+        "videourl": { "value": video_url_for_config(cfg) },
+        "videodim": { "value": cfg.video_dim }
     })
 }
 

@@ -1,15 +1,21 @@
 use crate::config::Config;
 use crate::desktop::DisplayInfo;
 use crate::AppEvent;
+use serde::Deserialize;
 use std::path::Path;
 use tao::dpi::LogicalSize;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 use tao::window::{Window, WindowBuilder, WindowId};
+use windows::core::{PCWSTR, PWSTR};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::Controls::Dialogs::{
+    GetOpenFileNameW, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
+};
 use wry::{WebContext, WebView, WebViewBuilder};
 
 pub struct SettingsWindow {
     pub window: Window,
-    pub _webview: WebView,
+    pub webview: WebView,
     pub _web_context: WebContext,
 }
 
@@ -17,6 +23,51 @@ impl SettingsWindow {
     pub fn id(&self) -> WindowId {
         self.window.id()
     }
+
+    pub fn set_video_path(&self, path: &str) {
+        if let Ok(json_path) = serde_json::to_string(path) {
+            let js = format!(
+                "document.getElementById('video_path').value = {json_path}; \
+                 document.getElementById('video_enabled').checked = true;"
+            );
+            let _ = self.webview.evaluate_script(&js);
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+enum SettingsIpc {
+    Save { config: Config },
+    BrowseVideo,
+}
+
+pub fn pick_video_file() -> Option<String> {
+    let filter: Vec<u16> = "Video Files (*.mp4;*.webm;*.mov;*.m4v)\0*.mp4;*.webm;*.mov;*.m4v\0All Files (*.*)\0*.*\0\0"
+        .encode_utf16()
+        .collect();
+    let title: Vec<u16> = "Select Background Video\0".encode_utf16().collect();
+    let mut file_buf = vec![0u16; 1024];
+
+    let mut ofn = OPENFILENAMEW::default();
+    ofn.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
+    ofn.hwndOwner = HWND::default();
+    ofn.lpstrFilter = PCWSTR(filter.as_ptr());
+    ofn.lpstrFile = PWSTR(file_buf.as_mut_ptr());
+    ofn.nMaxFile = file_buf.len() as u32;
+    ofn.lpstrTitle = PCWSTR(title.as_ptr());
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+
+    unsafe {
+        if GetOpenFileNameW(&mut ofn).as_bool() {
+            let len = file_buf.iter().position(|&c| c == 0).unwrap_or(file_buf.len());
+            let s = String::from_utf16_lossy(&file_buf[..len]);
+            if !s.is_empty() {
+                return Some(s);
+            }
+        }
+    }
+    None
 }
 
 pub fn open_settings_window(
@@ -28,7 +79,7 @@ pub fn open_settings_window(
 ) -> Result<SettingsWindow, String> {
     let window = WindowBuilder::new()
         .with_title("Tehran Wall Settings")
-        .with_inner_size(LogicalSize::new(500.0, 620.0))
+        .with_inner_size(LogicalSize::new(540.0, 720.0))
         .with_resizable(true)
         .build(target)
         .map_err(|e| format!("Settings window error: {e}"))?;
@@ -39,9 +90,15 @@ pub fn open_settings_window(
     let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_html(&html)
         .with_ipc_handler(move |req| {
-            let body = req.body();
-            if let Ok(new_cfg) = serde_json::from_str::<Config>(body) {
-                let _ = proxy.send_event(AppEvent::SaveSettings(new_cfg));
+            if let Ok(msg) = serde_json::from_str::<SettingsIpc>(req.body()) {
+                match msg {
+                    SettingsIpc::Save { config } => {
+                        let _ = proxy.send_event(AppEvent::SaveSettings(config));
+                    }
+                    SettingsIpc::BrowseVideo => {
+                        let _ = proxy.send_event(AppEvent::BrowseVideo);
+                    }
+                }
             }
         })
         .build(&window)
@@ -49,7 +106,7 @@ pub fn open_settings_window(
 
     Ok(SettingsWindow {
         window,
-        _webview: webview,
+        webview,
         _web_context: web_context,
     })
 }
@@ -104,7 +161,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     font-weight: 600;
   }}
   .sub {{
-    margin: 0 0 18px;
+    margin: 0 0 16px;
     color: var(--text-muted);
     font-size: 12.5px;
   }}
@@ -112,28 +169,26 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
   }}
   .section-title {{
     font-size: 12.5px;
     font-weight: 600;
     color: var(--text-muted);
-    margin: 0 0 12px;
+    margin: 0 0 10px;
   }}
   .row {{
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 7px 0;
+    padding: 6px 0;
   }}
   .row + .row {{
     border-top: 1px solid rgba(248, 250, 252, 0.05);
   }}
-  label {{
-    color: var(--text);
-  }}
+  label {{ color: var(--text); }}
   select, input[type="text"] {{
     background: #0f131a;
     color: var(--text);
@@ -142,11 +197,51 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     padding: 6px 10px;
     font-size: 13px;
     font-family: inherit;
-    min-width: 220px;
+    min-width: 210px;
   }}
   select:focus, input:focus {{
     outline: 2px solid var(--accent);
     outline-offset: 1px;
+  }}
+  .file-group {{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: flex-end;
+  }}
+  .file-group input[type="text"] {{
+    min-width: 0;
+    flex: 1;
+    max-width: 230px;
+  }}
+  .btn-secondary {{
+    background: rgba(248, 250, 252, 0.08);
+    color: var(--text);
+    border: 1px solid rgba(248, 250, 252, 0.12);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: pointer;
+  }}
+  .btn-secondary:hover {{
+    background: rgba(248, 250, 252, 0.14);
+  }}
+  .range-group {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }}
+  .range-val {{
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    min-width: 34px;
+    text-align: right;
+  }}
+  input[type="range"] {{
+    width: 140px;
+    accent-color: var(--accent);
   }}
   input[type="checkbox"] {{
     width: 16px;
@@ -167,14 +262,14 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 16px;
+    margin-top: 14px;
   }}
   .status {{
     font-size: 12.5px;
     color: #34d399;
     min-height: 18px;
   }}
-  button {{
+  .btn-primary {{
     background: var(--accent);
     color: #ffffff;
     border: none;
@@ -185,33 +280,54 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     font-family: inherit;
     cursor: pointer;
   }}
-  button:hover {{
+  .btn-primary:hover {{
     background: var(--accent-hover);
   }}
 </style>
 </head>
 <body>
   <h1>Tehran Wall Settings</h1>
-  <p class="sub">Choose target display, theme preferences, and GitHub update source.</p>
+  <p class="sub">Choose display, live video background (macOS lockscreen style), and floating widgets.</p>
 
   <div class="section">
-    <div class="section-title">Display</div>
+    <div class="section-title">Display &amp; Live Background</div>
     <div class="row">
       <label for="display">Wallpaper monitor</label>
       <select id="display"></select>
     </div>
+    <div class="row">
+      <label for="video_enabled">Use live video background</label>
+      <input id="video_enabled" type="checkbox">
+    </div>
+    <div class="row">
+      <label for="video_path">Video file</label>
+      <div class="file-group">
+        <input id="video_path" type="text" placeholder="Choose .mp4 / .webm / .mov">
+        <button id="btn_browse" class="btn-secondary" type="button">Browse</button>
+        <button id="btn_clear" class="btn-secondary" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="row">
+      <label for="video_dim">Video dim scrim</label>
+      <div class="range-group">
+        <input id="video_dim" type="range" min="0" max="75" step="5">
+        <span id="video_dim_val" class="range-val">25%</span>
+      </div>
+    </div>
   </div>
 
   <div class="section">
-    <div class="section-title">Theme &amp; Appearance</div>
+    <div class="section-title">Floating Widgets &amp; Effects</div>
     <div class="row"><label for="accent">Accent glow color</label><input id="accent" type="color" value="{hex_color}"></div>
     <div class="row"><label for="use24h">24-hour clock format</label><input id="use24h" type="checkbox"></div>
     <div class="row"><label for="show_seconds">Show seconds</label><input id="show_seconds" type="checkbox"></div>
     <div class="row"><label for="persian_digits">Persian digits (۰-۹)</label><input id="persian_digits" type="checkbox"></div>
     <div class="row"><label for="show_calendar_grid">Monthly Jalali calendar &amp; holidays</label><input id="show_calendar_grid" type="checkbox"></div>
     <div class="row"><label for="show_gregorian">Gregorian date subtitle</label><input id="show_gregorian" type="checkbox"></div>
-    <div class="row"><label for="show_weather">Tehran weather, AQI &amp; visibility</label><input id="show_weather" type="checkbox"></div>
-    <div class="row"><label for="enable_animations">Sky &amp; weather animations</label><input id="enable_animations" type="checkbox"></div>
+    <div class="row"><label for="show_weather">Tehran weather &amp; forecast card</label><input id="show_weather" type="checkbox"></div>
+    <div class="row"><label for="show_sun_moon">Show sun / moon in sky</label><input id="show_sun_moon" type="checkbox"></div>
+    <div class="row"><label for="show_pollution">Show air pollution &amp; haze effect</label><input id="show_pollution" type="checkbox"></div>
+    <div class="row"><label for="enable_animations">Weather particle animations</label><input id="enable_animations" type="checkbox"></div>
     <div class="row"><label for="parallax">Interactive mouse parallax</label><input id="parallax" type="checkbox"></div>
   </div>
 
@@ -225,7 +341,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
 
   <div class="actions">
     <span id="status" class="status"></span>
-    <button id="save">Apply &amp; Save</button>
+    <button id="save" class="btn-primary" type="button">Apply &amp; Save</button>
   </div>
 
 <script>
@@ -233,11 +349,10 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
   const displays = {disp_json};
 
   const dispSel = document.getElementById("display");
-  const baseOpts = [
+  for (const o of [
     {{ id: "primary", label: "Primary Display" }},
     {{ id: "all", label: "All Displays (Span)" }}
-  ];
-  for (const o of baseOpts) {{
+  ]) {{
     const opt = document.createElement("option");
     opt.value = o.id;
     opt.textContent = o.label;
@@ -252,15 +367,34 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
   dispSel.value = cfg.display || "primary";
 
   const boolFields = [
-    "use24h", "show_seconds", "persian_digits", "show_calendar_grid",
-    "show_gregorian", "show_weather", "enable_animations", "parallax",
-    "auto_update", "start_with_windows"
+    "video_enabled", "use24h", "show_seconds", "persian_digits",
+    "show_calendar_grid", "show_gregorian", "show_weather",
+    "show_sun_moon", "show_pollution", "enable_animations",
+    "parallax", "auto_update", "start_with_windows"
   ];
   for (const f of boolFields) {{
     document.getElementById(f).checked = Boolean(cfg[f]);
   }}
+  document.getElementById("video_path").value = cfg.video_path || "";
+  const dimInput = document.getElementById("video_dim");
+  const dimVal = document.getElementById("video_dim_val");
+  dimInput.value = String(cfg.video_dim != null ? cfg.video_dim : 25);
+  dimVal.textContent = dimInput.value + "%";
+  dimInput.addEventListener("input", () => {{
+    dimVal.textContent = dimInput.value + "%";
+  }});
+
   document.getElementById("github_repo").value = cfg.github_repo || "hamedhdd/tehran-wall";
   document.getElementById("theme_branch").value = cfg.theme_branch || "main";
+
+  document.getElementById("btn_browse").addEventListener("click", () => {{
+    window.ipc.postMessage(JSON.stringify({{ cmd: "browse_video" }}));
+  }});
+
+  document.getElementById("btn_clear").addEventListener("click", () => {{
+    document.getElementById("video_path").value = "";
+    document.getElementById("video_enabled").checked = false;
+  }});
 
   function hexToNorm(hex) {{
     const v = hex.replace("#", "");
@@ -274,6 +408,8 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     const next = {{
       ...cfg,
       display: dispSel.value,
+      video_path: document.getElementById("video_path").value.trim(),
+      video_dim: Number(dimInput.value),
       accent_color: hexToNorm(document.getElementById("accent").value),
       github_repo: document.getElementById("github_repo").value.trim(),
       theme_branch: document.getElementById("theme_branch").value.trim() || "main"
@@ -281,7 +417,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     for (const f of boolFields) {{
       next[f] = document.getElementById(f).checked;
     }}
-    window.ipc.postMessage(JSON.stringify(next));
+    window.ipc.postMessage(JSON.stringify({{ cmd: "save", config: next }}));
     const st = document.getElementById("status");
     st.textContent = "Saved and applied.";
     setTimeout(() => {{ st.textContent = ""; }}, 2500);
