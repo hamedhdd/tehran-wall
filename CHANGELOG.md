@@ -2,6 +2,11 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.3.2] - 2026-12-21
+
+### Fixed
+- Allow the sun/moon (`#celestial`) to render above custom image and video backgrounds (`z-index: 4`) whenever **Show sun / moon in sky** is enabled.
+
 ## [1.3.1] - 2026-12-21
 
 ### Improved
