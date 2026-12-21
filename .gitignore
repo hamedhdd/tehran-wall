@@ -1,0 +1,7 @@
+/target/
+/dist/
+/webview-cache/
+config.json
+*.log
+*.new
+*.tmp

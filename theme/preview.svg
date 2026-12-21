@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c2444"/>
+      <stop offset="0.58" stop-color="#1b4975"/>
+      <stop offset="1" stop-color="#3b76a3"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="485" cy="92" r="24" fill="#fde68a" opacity="0.88"/>
+  <path fill="rgba(14,30,50,0.82)" d="M0,360 L0,255 L110,215 L220,248 L335,188 L460,238 L560,192 L640,226 L640,360 Z"/>
+  <path fill="rgba(8,16,28,0.95)" d="M0,360 L0,295 L180,266 L360,292 L510,260 L640,285 L640,360 Z"/>
+  <text x="320" y="128" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI,sans-serif" font-size="64" font-weight="300" letter-spacing="3">۰۹:۳۰</text>
+  <text x="320" y="162" text-anchor="middle" fill="#e2e8f0" font-family="Segoe UI,sans-serif" font-size="16">دوشنبه ۳۰ آذر ۱۴۰۵</text>
+  <rect x="128" y="190" width="182" height="114" rx="14" fill="rgba(12,18,30,0.62)" stroke="rgba(248,250,252,0.14)"/>
+  <text x="219" y="220" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI,sans-serif" font-size="12">JALALI CALENDAR</text>
+  <circle cx="219" cy="264" r="14" fill="#3b82f6"/>
+  <text x="219" y="269" text-anchor="middle" fill="#ffffff" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700">۳۰</text>
+  <rect x="330" y="190" width="182" height="114" rx="14" fill="rgba(12,18,30,0.62)" stroke="rgba(248,250,252,0.14)"/>
+  <text x="421" y="220" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI,sans-serif" font-size="12">TEHRAN FORECAST</text>
+  <text x="421" y="268" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI,sans-serif" font-size="26" font-weight="300">۷°C</text>
+</svg>

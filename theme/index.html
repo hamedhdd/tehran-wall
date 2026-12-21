@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persian Jalali Glass Clock</title>
+<style>
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("./assets/Vazirmatn.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --accent: rgb(59, 130, 246);
+    --sky-top: #070b14;
+    --sky-mid: #0f172a;
+    --sky-horizon: #1e293b;
+    --ridge-far: rgba(30, 41, 59, 0.78);
+    --ridge-mid: rgba(15, 23, 42, 0.88);
+    --ridge-near: rgba(9, 13, 20, 0.96);
+    --mist-color: rgba(148, 163, 184, 0.14);
+    --surface: rgba(12, 18, 30, 0.56);
+    --surface-hover: rgba(15, 23, 42, 0.72);
+    --border: rgba(248, 250, 252, 0.14);
+    --text-primary: #f8fafc;
+    --text-secondary: rgba(241, 245, 249, 0.90);
+    --text-muted: rgba(203, 213, 225, 0.82);
+    --px: 0px;
+    --py: 0px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font-family: "Vazirmatn", "Segoe UI Variable", "Segoe UI", sans-serif;
+    background: var(--sky-top);
+    color: var(--text-primary);
+    user-select: none;
+  }
+
+  /* Dynamic Sky Backdrop */
+  #sky {
+    position: fixed;
+    inset: -20px;
+    z-index: 0;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 54%, var(--sky-horizon) 100%);
+    transition: background 1.8s ease;
+  }
+
+  #lightning {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgba(226, 232, 240, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease-out;
+  }
+
+  #celestial {
+    position: fixed;
+    z-index: 1;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(calc(-50% + var(--px) * 0.45), calc(-50% + var(--py) * 0.45));
+    transition: left 1.5s ease, top 1.5s ease, opacity 1.2s ease, background 1.5s ease, box-shadow 1.5s ease;
+  }
+
+  #glow {
+    position: fixed;
+    z-index: 1;
+    left: 50%;
+    top: 46%;
+    width: 62vmax;
+    height: 62vmax;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.20;
+    pointer-events: none;
+    transform: translate(calc(-50% + var(--px) * 0.25), calc(-50% + var(--py) * 0.25));
+    transition: background 0.8s ease;
+  }
+
+  /* Layered Alborz / Damavand Horizon */
+  .mountains {
+    position: fixed;
+    left: -4vw;
+    right: -4vw;
+    bottom: -2vh;
+    height: 44vh;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .mountain-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: fill 1.8s ease, filter 1.8s ease, opacity 1.8s ease;
+  }
+
+  .mountain-far {
+    transform: translate3d(calc(var(--px) * 0.25), calc(var(--py) * 0.18), 0);
+  }
+
+  .mountain-mid {
+    transform: translate3d(calc(var(--px) * 0.55), calc(var(--py) * 0.35), 0);
+  }
+
+  .mountain-near {
+    transform: translate3d(calc(var(--px) * 0.9), calc(var(--py) * 0.55), 0);
+  }
+
+  /* Milad Tower Skyline Cutout */
+  #milad-tower {
+    position: fixed;
+    left: 15%;
+    bottom: 6vh;
+    height: 48vh;
+    z-index: 2;
+    pointer-events: none;
+    transform: translate3d(calc(var(--px) * 0.42), calc(var(--py) * 0.28), 0);
+    transition: filter 1.8s ease, opacity 1.8s ease;
+  }
+
+  #milad-tower img {
+    display: block;
+    height: 100%;
+    width: auto;
+  }
+
+  @keyframes beaconPulse {
+    0%, 100% { opacity: 0.25; transform: translate(-50%, -50%) scale(0.85); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+  }
+
+  #tower-beacon {
+    position: absolute;
+    top: 0.4%;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 10px 3px rgba(239, 68, 68, 0.75);
+    animation: beaconPulse 2.4s ease-in-out infinite;
+  }
+
+  /* Air Pollution / Smog Inversion Veil */
+  #smog-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(168, 134, 96, 0.04) 0%,
+      rgba(164, 130, 92, 0.28) 58%,
+      rgba(148, 115, 82, 0.58) 100%
+    );
+    transition: opacity 1.8s ease, background 1.8s ease;
+  }
+
+  .mist-band {
+    position: fixed;
+    left: -10vw;
+    right: -10vw;
+    bottom: 8vh;
+    height: 22vh;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 60%, var(--mist-color), transparent 72%);
+    filter: blur(28px);
+    animation: mistDrift 18s ease-in-out infinite alternate;
+    transition: opacity 1.4s ease;
+  }
+
+  @keyframes mistDrift {
+    0% { transform: translateX(-3vw) scaleY(1); }
+    100% { transform: translateX(3vw) scaleY(1.08); }
+  }
+
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  /* Main Foreground UI */
+  .wrap {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding: 24px;
+    text-align: center;
+    transform: translate3d(calc(var(--px) * -0.35), calc(var(--py) * -0.35), 0);
+  }
+
+  .clock-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #time {
+    direction: ltr;
+    font-size: clamp(62px, 10vw, 136px);
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+  }
+
+  #jalali-date {
+    font-size: clamp(18px, 1.95vw, 27px);
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  #gregorian-date {
+    direction: ltr;
+    font-size: clamp(12px, 1.1vw, 15px);
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .cards-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 16px;
+    max-width: 92vw;
+  }
+
+  .glass-card {
+    padding: 18px 20px 16px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(22px) saturate(130%);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+
+  .glass-card.hidden {
+    display: none;
+  }
+
+  .calendar-card {
+    width: min(340px, 86vw);
+  }
+
+  .weather-card {
+    width: min(340px, 86vw);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    cursor: pointer;
+    text-align: right;
+  }
+
+  .weather-card:hover {
+    background: var(--surface-hover);
+    border-color: rgba(248, 250, 252, 0.2);
+  }
+
+  .cal-header, .wx-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .wx-header {
+    margin-bottom: 0;
+  }
+
+  .cal-year, .wx-updated {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+
+  .cal-weekday {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    padding: 3px 0 5px;
+  }
+
+  .cal-day {
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .cal-day.friday,
+  .cal-day.holiday {
+    color: rgba(248, 113, 113, 0.92);
+  }
+
+  .cal-day.holiday {
+    position: relative;
+    font-weight: 600;
+  }
+
+  .cal-day.holiday::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(248, 113, 113, 0.9);
+  }
+
+  .cal-day.today.holiday::after {
+    background: #ffffff;
+  }
+
+  .cal-holidays {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(248, 250, 252, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-muted);
+    max-height: 74px;
+    overflow: hidden;
+  }
+
+  .cal-holidays.hidden {
+    display: none;
+  }
+
+  .cal-holiday-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cal-holiday-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(248, 113, 113, 0.9);
+    flex-shrink: 0;
+  }
+
+  .cal-day.today {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  .cal-day.empty {
+    pointer-events: none;
+  }
+
+  /* Weather Details */
+  .wx-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .wx-temp-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .wx-icon-lg {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+  }
+
+  .wx-temp {
+    direction: ltr;
+    font-size: 36px;
+    font-weight: 300;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wx-desc {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .wx-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wx-aqi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(248, 250, 252, 0.08);
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .wx-aqi-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+
+  .wx-forecast {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(248, 250, 252, 0.08);
+  }
+
+  .wx-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    background: rgba(248, 250, 252, 0.03);
+    font-size: 11.5px;
+  }
+
+  .wx-day-name {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .wx-day-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .wx-day-temps {
+    direction: ltr;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+
+  .wx-day-min {
+    color: var(--text-muted);
+  }
+
+  @keyframes pulseFade {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  .wx-loading {
+    animation: pulseFade 1.2s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+  <div id="sky"></div>
+  <div id="lightning"></div>
+  <div id="celestial"></div>
+  <div id="glow"></div>
+
+  <div class="mountains" aria-hidden="true">
+    <svg class="mountain-layer mountain-far" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <path fill="var(--ridge-far)" d="M0,360 L0,210 L120,165 L250,198 L410,120 L560,175 L710,85 L835,148 L980,62 L1115,155 L1265,112 L1375,168 L1440,145 L1440,360 Z"/>
+    </svg>
+
+    <!-- Milad Tower (برج میلاد) -->
+    <div id="milad-tower" aria-hidden="true">
+      <img src="./assets/milad-tower.png" alt="">
+      <div id="tower-beacon"></div>
+    </div>
+
+    <svg class="mountain-layer mountain-mid" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <path fill="var(--ridge-mid)" d="M0,360 L0,245 L155,195 L310,235 L480,168 L645,228 L820,152 L960,210 L1145,146 L1305,208 L1440,178 L1440,360 Z"/>
+    </svg>
+    <svg class="mountain-layer mountain-near" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <path fill="var(--ridge-near)" d="M0,360 L0,278 L195,244 L375,274 L590,224 L795,268 L1010,228 L1220,264 L1440,236 L1440,360 Z"/>
+    </svg>
+  </div>
+
+  <div id="smog-veil" aria-hidden="true"></div>
+  <div id="mist-band" class="mist-band"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <main class="wrap">
+    <section class="clock-block">
+      <div id="time">00:00</div>
+      <div id="jalali-date"></div>
+      <div id="gregorian-date"></div>
+    </section>
+
+    <div class="cards-row">
+      <section id="calendar-card" class="glass-card calendar-card">
+        <div class="cal-header">
+          <span id="cal-month"></span>
+          <span id="cal-year" class="cal-year"></span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <div id="cal-holidays" class="cal-holidays hidden"></div>
+      </section>
+
+      <section id="weather-card" class="glass-card weather-card" title="برای به‌روزرسانی کلیک کنید">
+        <div class="wx-header">
+          <span>هوای تهران</span>
+          <span id="wx-updated" class="wx-updated">در حال دریافت...</span>
+        </div>
+        <div class="wx-current">
+          <div class="wx-temp-group">
+            <div id="wx-icon-lg" class="wx-icon-lg"></div>
+            <div>
+              <div id="wx-temp" class="wx-temp">--°</div>
+              <div id="wx-desc" class="wx-desc">در حال بارگذاری</div>
+            </div>
+          </div>
+          <div class="wx-meta">
+            <span id="wx-aqi" class="wx-aqi-badge"><span id="wx-aqi-dot" class="wx-aqi-dot"></span><span id="wx-aqi-text">شاخص هوا: --</span></span>
+            <span id="wx-visibility">دید: -- km</span>
+            <span id="wx-humidity">رطوبت: --٪</span>
+            <span id="wx-wind">باد: -- km/h</span>
+          </div>
+        </div>
+        <div id="wx-forecast" class="wx-forecast"></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+  const TEHRAN_API =
+    "https://api.open-meteo.com/v1/forecast?latitude=35.6892&longitude=51.3890" +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,visibility" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=Asia%2FTehran&forecast_days=4";
+  const TEHRAN_AQI_API =
+    "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=35.6892&longitude=51.3890" +
+    "&current=us_aqi,pm2_5,pm10&timezone=Asia%2FTehran";
+  const CACHE_KEY = "frame_rust_tehran_wx_v1";
+  const CACHE_AQI_KEY = "frame_rust_tehran_aqi_v1";
+
+  let cfg = {
+    accent: "rgb(59, 130, 246)",
+    use24h: true,
+    showSeconds: false,
+    persianDigits: true,
+    showCalendarGrid: true,
+    showGregorian: true,
+    showWeather: true,
+    enableAnimations: true,
+    parallax: true
+  };
+  let paused = false;
+  let lastCalendarKey = "";
+  let currentWeather = null;
+  let currentAqi = null;
+  let activeCondition = "clear";
+
+  const timeEl = document.getElementById("time");
+  const jalaliEl = document.getElementById("jalali-date");
+  const gregEl = document.getElementById("gregorian-date");
+  const glowEl = document.getElementById("glow");
+  const celestialEl = document.getElementById("celestial");
+  const mistEl = document.getElementById("mist-band");
+  const lightningEl = document.getElementById("lightning");
+  const calCard = document.getElementById("calendar-card");
+  const calMonthEl = document.getElementById("cal-month");
+  const calYearEl = document.getElementById("cal-year");
+  const calGridEl = document.getElementById("cal-grid");
+  const calHolidaysEl = document.getElementById("cal-holidays");
+  const wxCard = document.getElementById("weather-card");
+  const wxUpdatedEl = document.getElementById("wx-updated");
+  const wxIconLgEl = document.getElementById("wx-icon-lg");
+  const wxTempEl = document.getElementById("wx-temp");
+  const wxDescEl = document.getElementById("wx-desc");
+  const wxAqiDotEl = document.getElementById("wx-aqi-dot");
+  const wxAqiTextEl = document.getElementById("wx-aqi-text");
+  const wxVisibilityEl = document.getElementById("wx-visibility");
+  const wxHumidityEl = document.getElementById("wx-humidity");
+  const wxWindEl = document.getElementById("wx-wind");
+  const wxForecastEl = document.getElementById("wx-forecast");
+  const smogVeilEl = document.getElementById("smog-veil");
+  const miladTowerEl = document.getElementById("milad-tower");
+  const mountainFarEl = document.querySelector(".mountain-far");
+  const mountainMidEl = document.querySelector(".mountain-mid");
+
+  const PERSIAN_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+  const WEEKDAYS_SHORT = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+
+  const faNumericFmt = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric"
+  });
+  const faMonthFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { month: "long" });
+  const faWeekdayFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long" });
+
+  let islamicFmt = null;
+  try {
+    islamicFmt = new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura", {
+      month: "numeric",
+      day: "numeric"
+    });
+  } catch (_) {}
+
+  const JALALI_HOLIDAYS = {
+    "1-1": "جشن نوروز",
+    "1-2": "عید نوروز",
+    "1-3": "عید نوروز",
+    "1-4": "عید نوروز",
+    "1-12": "روز جمهوری اسلامی",
+    "1-13": "روز طبیعت (سیزده‌بدر)",
+    "3-14": "رحلت امام خمینی",
+    "3-15": "قیام ۱۵ خرداد",
+    "11-22": "پیروزی انقلاب اسلامی",
+    "12-29": "روز ملی شدن صنعت نفت"
+  };
+
+  const ISLAMIC_HOLIDAYS = {
+    "1-9": "تاسوعای حسینی",
+    "1-10": "عاشورای حسینی",
+    "2-20": "اربعین حسینی",
+    "2-28": "رحلت پیامبر اکرم و شهادت امام حسن (ع)",
+    "2-30": "شهادت امام رضا (ع)",
+    "3-8": "شهادت امام حسن عسکری (ع)",
+    "3-17": "میلاد پیامبر اکرم و امام صادق (ع)",
+    "6-3": "شهادت حضرت فاطمه زهرا (س)",
+    "7-13": "ولادت امام علی (ع)",
+    "7-27": "مبعث پیامبر اکرم",
+    "8-15": "ولادت امام زمان (عج)",
+    "9-21": "شهادت امام علی (ع)",
+    "10-1": "عید سعید فطر",
+    "10-2": "تعطیلات عید سعید فطر",
+    "12-10": "عید سعید قربان",
+    "12-18": "عید سعید غدیر خم"
+  };
+
+  function getIslamicParts(date) {
+    if (!islamicFmt) return null;
+    try {
+      const parts = islamicFmt.formatToParts(date);
+      const out = {};
+      for (const p of parts) {
+        if (p.type === "month" || p.type === "day") out[p.type] = Number(p.value);
+      }
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getIranHoliday(date, jm, jd) {
+    const jKey = `${jm}-${jd}`;
+    if (JALALI_HOLIDAYS[jKey]) return JALALI_HOLIDAYS[jKey];
+    const ip = getIslamicParts(date);
+    if (ip && ip.month && ip.day) {
+      const iKey = `${ip.month}-${ip.day}`;
+      if (ISLAMIC_HOLIDAYS[iKey]) return ISLAMIC_HOLIDAYS[iKey];
+      // Handle 29-day Safar where 30 Safar falls on 29 Safar
+      if (ip.month === 2 && ip.day === 29) {
+        const nextDay = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12, 0, 0);
+        const np = getIslamicParts(nextDay);
+        if (np && np.month === 3) return ISLAMIC_HOLIDAYS["2-30"];
+      }
+    }
+    return null;
+  }
+
+  function toDigits(str) {
+    if (!cfg.persianDigits) return String(str);
+    return String(str).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+  }
+
+  function parseCol(s) {
+    const p = String(s).split(" ").map(Number);
+    if (p.length >= 3) {
+      return `rgb(${p.slice(0, 3).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(",")})`;
+    }
+    return "rgb(59, 130, 246)";
+  }
+
+  function getJalaliParts(date) {
+    const parts = faNumericFmt.formatToParts(date);
+    const out = {};
+    for (const p of parts) {
+      if (p.type === "year" || p.type === "month" || p.type === "day") {
+        out[p.type] = Number(p.value);
+      }
+    }
+    return out;
+  }
+
+  function wmoToInfo(code, isDay = 1) {
+    if (code === 0) return { key: "clear", label: isDay ? "آفتابی" : "آسمان صاف" };
+    if (code === 1 || code === 2) return { key: "partly", label: "نیمه‌ابری" };
+    if (code === 3) return { key: "cloudy", label: "ابری" };
+    if (code === 45 || code === 48) return { key: "fog", label: "مه‌آلود" };
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { key: "rain", label: "بارانی" };
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { key: "snow", label: "برفی" };
+    if (code >= 95) return { key: "thunder", label: "رعدوبرق" };
+    return { key: "cloudy", label: "ابری" };
+  }
+
+  function weatherSvg(key, isDay = 1) {
+    const sun = `<circle cx="24" cy="24" r="8" fill="#fbbf24"/><g stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"><line x1="24" y1="8" x2="24" y2="12"/><line x1="24" y1="36" x2="24" y2="40"/><line x1="8" y1="24" x2="12" y2="24"/><line x1="36" y1="24" x2="40" y2="24"/><line x1="12.7" y1="12.7" x2="15.5" y2="15.5"/><line x1="32.5" y1="32.5" x2="35.3" y2="35.3"/><line x1="35.3" y1="12.7" x2="32.5" y2="15.5"/><line x1="15.5" y1="32.5" x2="12.7" y2="35.3"/></g>`;
+    const moon = `<path d="M28 13a11 11 0 1 0 9 17 9 9 0 1 1-9-17z" fill="#e2e8f0"/>`;
+    const cloud = `<path d="M16 34h17a7 7 0 0 0 1-13.9A9 9 0 0 0 16.6 18a6.5 6.5 0 0 0-.6 16z" fill="#cbd5e1"/>`;
+
+    if (key === "clear") return `<svg viewBox="0 0 48 48">${isDay ? sun : moon}</svg>`;
+    if (key === "partly") {
+      return `<svg viewBox="0 0 48 48"><g transform="translate(-4,-4) scale(0.85)">${isDay ? sun : moon}</g>${cloud}</svg>`;
+    }
+    if (key === "fog") {
+      return `<svg viewBox="0 0 48 48">${cloud}<g stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="38" x2="36" y2="38"/><line x1="16" y1="42" x2="32" y2="42"/></g></svg>`;
+    }
+    if (key === "rain") {
+      return `<svg viewBox="0 0 48 48">${cloud}<g stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="36" x2="16" y2="42"/><line x1="25" y1="36" x2="23" y2="42"/><line x1="32" y1="36" x2="30" y2="42"/></g></svg>`;
+    }
+    if (key === "snow") {
+      return `<svg viewBox="0 0 48 48">${cloud}<g fill="#e2e8f0"><circle cx="18" cy="39" r="2"/><circle cx="25" cy="41" r="2"/><circle cx="32" cy="39" r="2"/></g></svg>`;
+    }
+    if (key === "thunder") {
+      return `<svg viewBox="0 0 48 48">${cloud}<polygon points="25,33 20,40 24,40 22,46 30,38 26,38" fill="#fbbf24"/></svg>`;
+    }
+    return `<svg viewBox="0 0 48 48">${cloud}</svg>`;
+  }
+
+  const tehranTimeFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran",
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  function getTehranDecimalHour(date) {
+    const parts = tehranTimeFmt.formatToParts(date);
+    let h = 0, m = 0;
+    for (const p of parts) {
+      if (p.type === "hour") h = Number(p.value) % 24;
+      if (p.type === "minute") m = Number(p.value);
+    }
+    return h + m / 60;
+  }
+
+  function parseIsoHour(isoStr, fallback) {
+    if (!isoStr || typeof isoStr !== "string" || !isoStr.includes("T")) return fallback;
+    const [, hm] = isoStr.split("T");
+    const [hh, mm] = hm.split(":").map(Number);
+    if (Number.isFinite(hh) && Number.isFinite(mm)) return hh + mm / 60;
+    return fallback;
+  }
+
+  function getSunWindow() {
+    const sr = currentWeather?.daily?.sunrise?.[0];
+    const ss = currentWeather?.daily?.sunset?.[0];
+    return {
+      sunrise: parseIsoHour(sr, 6.8),
+      sunset: parseIsoHour(ss, 17.2)
+    };
+  }
+
+  /* Time-of-Day & Weather Atmosphere (Asia/Tehran) */
+  function getTimePhase(date) {
+    const h = getTehranDecimalHour(date);
+    const { sunrise, sunset } = getSunWindow();
+    if (h >= sunrise - 0.6 && h < sunrise + 0.8) return "dawn";
+    if (h >= sunrise + 0.8 && h < sunset - 0.8) return "day";
+    if (h >= sunset - 0.8 && h < sunset + 0.7) return "dusk";
+    return "night";
+  }
+
+  function updateAtmosphere(now) {
+    const phase = getTimePhase(now);
+    const cond = activeCondition;
+    const isOvercast = cond === "cloudy" || cond === "fog" || cond === "rain" || cond === "snow" || cond === "thunder";
+
+    const palettes = {
+      dawn: {
+        top: "#283566", mid: "#6c4f7a", horizon: "#e28c6b",
+        far: "rgba(68, 52, 82, 0.74)", midR: "rgba(38, 30, 52, 0.88)", near: "rgba(18, 16, 28, 0.95)"
+      },
+      day: isOvercast ? {
+        top: "#475b70", mid: "#647b91", horizon: "#94a8bc",
+        far: "rgba(51, 65, 85, 0.72)", midR: "rgba(30, 41, 59, 0.85)", near: "rgba(15, 23, 42, 0.94)"
+      } : {
+        top: "#1d5fa3", mid: "#3b82c4", horizon: "#8cc2e8",
+        far: "rgba(49, 89, 130, 0.72)", midR: "rgba(30, 58, 92, 0.86)", near: "rgba(17, 34, 56, 0.94)"
+      },
+      dusk: {
+        top: "#1c254d", mid: "#5c3b6b", horizon: "#c9625b",
+        far: "rgba(52, 35, 68, 0.76)", midR: "rgba(28, 21, 44, 0.88)", near: "rgba(14, 12, 24, 0.96)"
+      },
+      night: {
+        top: "#050811", mid: "#0b1324", horizon: "#17233a",
+        far: "rgba(18, 28, 46, 0.82)", midR: "rgba(11, 18, 31, 0.92)", near: "rgba(6, 9, 16, 0.98)"
+      }
+    };
+
+    const pal = palettes[phase];
+    const root = document.documentElement.style;
+    root.setProperty("--sky-top", pal.top);
+    root.setProperty("--sky-mid", pal.mid);
+    root.setProperty("--sky-horizon", pal.horizon);
+    root.setProperty("--ridge-far", pal.far);
+    root.setProperty("--ridge-mid", pal.midR);
+    root.setProperty("--ridge-near", pal.near);
+
+    mistEl.style.opacity = (cond === "fog" || cond === "rain" || cond === "snow") ? "0.95" : "0.35";
+
+    // Celestial arc aligned to Tehran sunrise/sunset
+    const h = getTehranDecimalHour(now);
+    const { sunrise, sunset } = getSunWindow();
+    const isDayArc = h >= sunrise && h < sunset;
+    const dayLen = Math.max(1, sunset - sunrise);
+    const nightLen = Math.max(1, 24 - dayLen);
+    const progress = isDayArc
+      ? (h - sunrise) / dayLen
+      : ((h >= sunset ? h - sunset : h + (24 - sunset)) / nightLen);
+    const xPct = 14 + Math.max(0, Math.min(1, progress)) * 72;
+    const yPct = 42 - Math.sin(Math.max(0, Math.min(1, progress)) * Math.PI) * 28;
+
+    celestialEl.style.left = `${xPct}%`;
+    celestialEl.style.top = `${yPct}%`;
+    celestialEl.style.opacity = isOvercast ? "0.18" : (phase === "dawn" || phase === "dusk" ? "0.78" : "0.92");
+
+    if (isDayArc) {
+      celestialEl.style.background = "radial-gradient(circle, #fffbeb 18%, #fde68a 52%, rgba(251, 191, 36, 0) 74%)";
+      celestialEl.style.boxShadow = "0 0 60px rgba(251, 191, 36, 0.45)";
+    } else {
+      celestialEl.style.background = "radial-gradient(circle at 38% 36%, #f8fafc 28%, #cbd5e1 62%, rgba(148, 163, 184, 0) 74%)";
+      celestialEl.style.boxShadow = "0 0 42px rgba(226, 232, 240, 0.25)";
+    }
+
+    // Air pollution smog veil & visibility ("viewness") haze
+    const aqi = Number(currentAqi?.current?.us_aqi ?? 0);
+    const visMeters = Number(currentWeather?.current?.visibility ?? 25000);
+    const visKm = Math.max(0.2, visMeters / 1000);
+
+    // Pollution opacity scales from 0 (AQI <= 45) up to ~0.78 (AQI >= 250)
+    const pollutionFactor = Math.max(0, Math.min(1, (aqi - 45) / 205));
+    // Visibility haze factor scales from 0 (>= 22km) up to 1 (<= 1.5km)
+    const visHaze = Math.max(0, Math.min(1, (22 - visKm) / 20.5));
+    const combinedHaze = Math.max(pollutionFactor, visHaze * 0.85);
+
+    if (smogVeilEl) {
+      smogVeilEl.style.opacity = (pollutionFactor * 0.82).toFixed(3);
+    }
+    if (mountainFarEl) {
+      mountainFarEl.style.filter = `blur(${(combinedHaze * 3.6).toFixed(2)}px)`;
+      mountainFarEl.style.opacity = (1 - combinedHaze * 0.52).toFixed(3);
+    }
+    if (miladTowerEl) {
+      const towerBrightness = phase === "night" ? 0.42 : (phase === "dawn" || phase === "dusk" ? 0.68 : (isOvercast ? 0.82 : 0.96));
+      const towerSepia = (phase === "dawn" || phase === "dusk") ? 0.25 : pollutionFactor * 0.22;
+      miladTowerEl.style.filter = `brightness(${towerBrightness}) sepia(${towerSepia.toFixed(2)}) blur(${(combinedHaze * 1.9).toFixed(2)}px)`;
+      miladTowerEl.style.opacity = (1 - combinedHaze * 0.35).toFixed(3);
+    }
+    if (mountainMidEl) {
+      mountainMidEl.style.filter = `blur(${(combinedHaze * 1.4).toFixed(2)}px)`;
+      mountainMidEl.style.opacity = (1 - combinedHaze * 0.25).toFixed(3);
+    }
+  }
+
+  /* Weather Particle Engine */
+  const canvas = document.getElementById("fx-canvas");
+  const ctx = canvas.getContext("2d");
+  let particles = [];
+  let cw = 0, ch = 0;
+  let animFrameId = null;
+  let lastLightning = 0;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initParticles();
+  }
+
+  function initParticles() {
+    particles = [];
+    const cond = activeCondition;
+    const phase = getTimePhase(new Date());
+
+    if (cond === "rain" || cond === "thunder") {
+      for (let i = 0; i < 140; i++) {
+        particles.push({
+          type: "rain",
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          len: 14 + Math.random() * 18,
+          vy: 11 + Math.random() * 7,
+          vx: -1.6 - Math.random() * 0.9,
+          a: 0.18 + Math.random() * 0.28
+        });
+      }
+    } else if (cond === "snow") {
+      for (let i = 0; i < 95; i++) {
+        particles.push({
+          type: "snow",
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          r: 1.4 + Math.random() * 3.0,
+          vy: 0.7 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          a: 0.35 + Math.random() * 0.55
+        });
+      }
+    } else if (cond === "partly" || cond === "cloudy" || cond === "fog") {
+      const count = cond === "fog" ? 16 : 10;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          type: "cloud",
+          x: Math.random() * cw,
+          y: Math.random() * ch * 0.62,
+          rx: 140 + Math.random() * 220,
+          ry: 36 + Math.random() * 55,
+          vx: 0.12 + Math.random() * 0.22,
+          a: cond === "fog" ? 0.08 + Math.random() * 0.06 : 0.045 + Math.random() * 0.04
+        });
+      }
+    }
+
+    if (phase === "night" && (cond === "clear" || cond === "partly")) {
+      for (let i = 0; i < 85; i++) {
+        particles.push({
+          type: "star",
+          x: Math.random() * cw,
+          y: Math.random() * ch * 0.66,
+          r: 0.7 + Math.random() * 1.4,
+          twinkle: Math.random() * Math.PI * 2,
+          speed: 0.015 + Math.random() * 0.025
+        });
+      }
+    } else if (cond === "clear") {
+      for (let i = 0; i < 28; i++) {
+        particles.push({
+          type: "mote",
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          r: 1 + Math.random() * 1.8,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: -0.15 - Math.random() * 0.25,
+          a: 0.12 + Math.random() * 0.18
+        });
+      }
+    }
+
+    const aqi = Number(currentAqi?.current?.us_aqi ?? 0);
+    if (aqi > 90) {
+      const smogCount = Math.min(70, Math.round((aqi - 80) / 3));
+      for (let i = 0; i < smogCount; i++) {
+        particles.push({
+          type: "smog",
+          x: Math.random() * cw,
+          y: ch * 0.35 + Math.random() * (ch * 0.65),
+          r: 1.2 + Math.random() * 2.4,
+          vx: 0.15 + Math.random() * 0.35,
+          vy: (Math.random() - 0.5) * 0.12,
+          a: 0.08 + Math.random() * 0.14
+        });
+      }
+    }
+  }
+
+  // Smooth mouse parallax
+  let targetPx = 0, targetPy = 0, curPx = 0, curPy = 0;
+  window.addEventListener("mousemove", (e) => {
+    if (!cfg.parallax || paused) return;
+    targetPx = ((e.clientX / window.innerWidth) - 0.5) * 28;
+    targetPy = ((e.clientY / window.innerHeight) - 0.5) * 18;
+  });
+
+  function animate(ts) {
+    animFrameId = requestAnimationFrame(animate);
+    if (paused) return;
+
+    if (cfg.parallax) {
+      curPx += (targetPx - curPx) * 0.06;
+      curPy += (targetPy - curPy) * 0.06;
+      document.documentElement.style.setProperty("--px", `${curPx.toFixed(2)}px`);
+      document.documentElement.style.setProperty("--py", `${curPy.toFixed(2)}px`);
+    } else {
+      document.documentElement.style.setProperty("--px", "0px");
+      document.documentElement.style.setProperty("--py", "0px");
+    }
+
+    ctx.clearRect(0, 0, cw, ch);
+    if (!cfg.enableAnimations) return;
+
+    for (const p of particles) {
+      if (p.type === "star") {
+        p.twinkle += p.speed;
+        const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(p.twinkle));
+        ctx.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === "mote") {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -10) { p.y = ch + 10; p.x = Math.random() * cw; }
+        ctx.fillStyle = `rgba(254, 243, 199, ${p.a})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === "smog") {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x > cw + 10) { p.x = -10; p.y = ch * 0.35 + Math.random() * (ch * 0.65); }
+        ctx.fillStyle = `rgba(214, 180, 140, ${p.a})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === "cloud") {
+        p.x += p.vx;
+        if (p.x - p.rx > cw) p.x = -p.rx;
+        const grad = ctx.createRadialGradient(p.x, p.y, p.rx * 0.1, p.x, p.y, p.rx);
+        grad.addColorStop(0, `rgba(226, 232, 240, ${p.a})`);
+        grad.addColorStop(1, "rgba(226, 232, 240, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === "rain") {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > ch + 20 || p.x < -20) {
+          p.y = -20;
+          p.x = Math.random() * (cw + 120);
+        }
+        ctx.strokeStyle = `rgba(186, 230, 253, ${p.a})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 1.4, p.y + p.len);
+        ctx.stroke();
+      } else if (p.type === "snow") {
+        p.phase += 0.02;
+        p.x += Math.sin(p.phase) * 0.55;
+        p.y += p.vy;
+        if (p.y > ch + 10) {
+          p.y = -10;
+          p.x = Math.random() * cw;
+        }
+        ctx.fillStyle = `rgba(241, 245, 249, ${p.a})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (activeCondition === "thunder" && ts - lastLightning > 6500 && Math.random() < 0.006) {
+      lastLightning = ts;
+      lightningEl.style.opacity = "0.75";
+      setTimeout(() => { lightningEl.style.opacity = "0"; }, 90);
+      setTimeout(() => { lightningEl.style.opacity = "0.4"; }, 170);
+      setTimeout(() => { lightningEl.style.opacity = "0"; }, 260);
+    }
+  }
+
+  function getAqiInfo(aqi) {
+    if (aqi <= 50) return { label: "پاک", color: "#22c55e" };
+    if (aqi <= 100) return { label: "قابل قبول", color: "#eab308" };
+    if (aqi <= 150) return { label: "ناسالم (حساس)", color: "#f97316" };
+    if (aqi <= 200) return { label: "ناسالم", color: "#ef4444" };
+    if (aqi <= 300) return { label: "بسیار ناسالم", color: "#a855f7" };
+    return { label: "خطرناک", color: "#991b1b" };
+  }
+
+  function renderAqi() {
+    const aqi = currentAqi?.current?.us_aqi;
+    if (aqi === undefined || aqi === null) {
+      wxAqiTextEl.textContent = "شاخص هوا: --";
+      return;
+    }
+    const val = Math.round(Number(aqi));
+    const info = getAqiInfo(val);
+    wxAqiDotEl.style.background = info.color;
+    wxAqiTextEl.textContent = `شاخص ${toDigits(val)} (${info.label})`;
+  }
+
+  /* Tehran Weather Fetch & Render */
+  function renderWeather(data) {
+    if (!data || !data.current) return;
+    currentWeather = data;
+    const cur = data.current;
+    const info = wmoToInfo(cur.weather_code, cur.is_day);
+    if (activeCondition !== info.key) {
+      activeCondition = info.key;
+      initParticles();
+    }
+    updateAtmosphere(new Date());
+
+    wxIconLgEl.innerHTML = weatherSvg(info.key, cur.is_day);
+    wxTempEl.textContent = `${toDigits(Math.round(cur.temperature_2m))}°`;
+    wxDescEl.textContent = info.label;
+    const visKm = cur.visibility != null ? (cur.visibility / 1000) : null;
+    wxVisibilityEl.textContent = visKm != null
+      ? `دید: ${toDigits(visKm >= 10 ? Math.round(visKm) : visKm.toFixed(1))} km`
+      : "دید: -- km";
+    wxHumidityEl.textContent = `رطوبت: ${toDigits(Math.round(cur.relative_humidity_2m))}٪`;
+    wxWindEl.textContent = `باد: ${toDigits(Math.round(cur.wind_speed_10m))} km/h`;
+    renderAqi();
+
+    if (data._fetchedAt) {
+      const ft = new Date(data._fetchedAt);
+      const hm = `${String(ft.getHours()).padStart(2, "0")}:${String(ft.getMinutes()).padStart(2, "0")}`;
+      wxUpdatedEl.textContent = `به‌روزرسانی ${toDigits(hm)}`;
+    }
+
+    if (data.daily && Array.isArray(data.daily.time)) {
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < Math.min(4, data.daily.time.length); i++) {
+        const dStr = data.daily.time[i];
+        const dt = new Date(`${dStr}T12:00:00`);
+        const dayLabel = i === 0 ? "امروز" : faWeekdayFmt.format(dt);
+        const dInfo = wmoToInfo(data.daily.weather_code[i], 1);
+        const tmax = Math.round(data.daily.temperature_2m_max[i]);
+        const tmin = Math.round(data.daily.temperature_2m_min[i]);
+
+        const cell = document.createElement("div");
+        cell.className = "wx-day";
+        cell.innerHTML = `
+          <span class="wx-day-name">${dayLabel}</span>
+          <div class="wx-day-icon">${weatherSvg(dInfo.key, 1)}</div>
+          <span class="wx-day-temps">${toDigits(tmax)}° <span class="wx-day-min">/ ${toDigits(tmin)}°</span></span>
+        `;
+        frag.appendChild(cell);
+      }
+      wxForecastEl.replaceChildren(frag);
+    }
+  }
+
+  async function fetchTehranWeather() {
+    if (!cfg.showWeather) return;
+    wxCard.classList.add("wx-loading");
+    try {
+      const [wxRes, aqiRes] = await Promise.allSettled([
+        fetch(TEHRAN_API, { cache: "no-store" }),
+        fetch(TEHRAN_AQI_API, { cache: "no-store" })
+      ]);
+
+      if (aqiRes.status === "fulfilled" && aqiRes.value.ok) {
+        const aqiJson = await aqiRes.value.json();
+        currentAqi = aqiJson;
+        try { localStorage.setItem(CACHE_AQI_KEY, JSON.stringify(aqiJson)); } catch (_) {}
+        initParticles();
+      } else {
+        try {
+          const cachedAqi = localStorage.getItem(CACHE_AQI_KEY);
+          if (cachedAqi) currentAqi = JSON.parse(cachedAqi);
+        } catch (_) {}
+      }
+
+      if (wxRes.status === "fulfilled" && wxRes.value.ok) {
+        const json = await wxRes.value.json();
+        json._fetchedAt = Date.now();
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(json)); } catch (_) {}
+        renderWeather(json);
+      } else {
+        throw new Error("Weather fetch failed");
+      }
+    } catch (_) {
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          renderWeather(JSON.parse(cached));
+          wxUpdatedEl.textContent = "حالت آفلاین";
+        } else {
+          wxUpdatedEl.textContent = "بدون اتصال";
+          wxDescEl.textContent = "در انتظار اینترنت";
+        }
+      } catch (_) {}
+    } finally {
+      wxCard.classList.remove("wx-loading");
+    }
+  }
+
+  wxCard.addEventListener("click", fetchTehranWeather);
+
+  /* Jalali Calendar Grid */
+  function renderCalendar(now) {
+    calCard.classList.toggle("hidden", !cfg.showCalendarGrid);
+    if (!cfg.showCalendarGrid) return;
+
+    const { year: jy, month: jm, day: jd } = getJalaliParts(now);
+    const cacheKey = `${jy}-${jm}-${jd}-${cfg.persianDigits}`;
+    if (cacheKey === lastCalendarKey) return;
+    lastCalendarKey = cacheKey;
+
+    calMonthEl.textContent = faMonthFmt.format(now);
+    calYearEl.textContent = toDigits(jy);
+
+    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (jd - 1), 12, 0, 0);
+    const startOffset = (firstOfMonth.getDay() + 1) % 7;
+
+    const frag = document.createDocumentFragment();
+    const monthHolidays = [];
+    for (const wd of WEEKDAYS_SHORT) {
+      const el = document.createElement("div");
+      el.className = "cal-weekday";
+      el.textContent = wd;
+      frag.appendChild(el);
+    }
+    for (let i = 0; i < startOffset; i++) {
+      const empty = document.createElement("div");
+      empty.className = "cal-day empty";
+      frag.appendChild(empty);
+    }
+    for (let i = 0; i < 31; i++) {
+      const cursor = new Date(firstOfMonth.getFullYear(), firstOfMonth.getMonth(), firstOfMonth.getDate() + i, 12, 0, 0);
+      const cp = getJalaliParts(cursor);
+      if (cp.month !== jm) break;
+
+      const dayEl = document.createElement("div");
+      const persianDow = (cursor.getDay() + 1) % 7;
+      const holidayName = getIranHoliday(cursor, cp.month, cp.day);
+      dayEl.className = "cal-day";
+      if (persianDow === 6) dayEl.classList.add("friday");
+      if (holidayName) {
+        dayEl.classList.add("holiday");
+        dayEl.title = holidayName;
+        monthHolidays.push({ day: cp.day, name: holidayName });
+      }
+      if (cp.day === jd) dayEl.classList.add("today");
+      dayEl.textContent = toDigits(cp.day);
+      frag.appendChild(dayEl);
+    }
+    calGridEl.replaceChildren(frag);
+
+    if (monthHolidays.length > 0) {
+      const hFrag = document.createDocumentFragment();
+      const monthName = faMonthFmt.format(now);
+      for (const h of monthHolidays.slice(0, 4)) {
+        const item = document.createElement("div");
+        item.className = "cal-holiday-item";
+        item.innerHTML = `<span class="cal-holiday-dot"></span><span>${toDigits(h.day)} ${monthName}: ${h.name}</span>`;
+        hFrag.appendChild(item);
+      }
+      calHolidaysEl.replaceChildren(hFrag);
+      calHolidaysEl.classList.remove("hidden");
+    } else {
+      calHolidaysEl.replaceChildren();
+      calHolidaysEl.classList.add("hidden");
+    }
+  }
+
+  function tick() {
+    if (paused) return;
+    const d = new Date();
+    let h = d.getHours();
+    let ampm = "";
+    if (!cfg.use24h) {
+      ampm = h >= 12 ? " PM" : " AM";
+      h = h % 12 || 12;
+    }
+    const pad = (n) => String(n).padStart(2, "0");
+    const rawTime = `${pad(h)}:${pad(d.getMinutes())}${cfg.showSeconds ? ":" + pad(d.getSeconds()) : ""}${ampm}`;
+    timeEl.textContent = toDigits(rawTime);
+
+    const { year: jy, month: jm, day: jd } = getJalaliParts(d);
+    const todayHoliday = getIranHoliday(d, jm, jd);
+    jalaliEl.textContent = `${faWeekdayFmt.format(d)} ${toDigits(jd)} ${faMonthFmt.format(d)} ${toDigits(jy)}${todayHoliday ? " • " + todayHoliday : ""}`;
+
+    gregEl.style.display = cfg.showGregorian ? "" : "none";
+    if (cfg.showGregorian) {
+      gregEl.textContent = d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    wxCard.classList.toggle("hidden", !cfg.showWeather);
+    document.documentElement.style.setProperty("--accent", cfg.accent);
+    glowEl.style.background = `radial-gradient(circle, ${cfg.accent}, transparent 70%)`;
+
+    updateAtmosphere(d);
+    renderCalendar(d);
+  }
+
+  window.wallpaperPropertyListener = {
+    applyUserProperties(p) {
+      if (p.schemecolor) cfg.accent = parseCol(p.schemecolor.value);
+      if (p.use24h !== undefined) cfg.use24h = Boolean(p.use24h.value);
+      if (p.showseconds !== undefined) cfg.showSeconds = Boolean(p.showseconds.value);
+      if (p.persiandigits !== undefined) cfg.persianDigits = Boolean(p.persiandigits.value);
+      if (p.showcalendargrid !== undefined) cfg.showCalendarGrid = Boolean(p.showcalendargrid.value);
+      if (p.showgregorian !== undefined) cfg.showGregorian = Boolean(p.showgregorian.value);
+      if (p.showweather !== undefined) {
+        cfg.showWeather = Boolean(p.showweather.value);
+        if (cfg.showWeather && !currentWeather) fetchTehranWeather();
+      }
+      if (p.enableanimations !== undefined) cfg.enableAnimations = Boolean(p.enableanimations.value);
+      if (p.parallax !== undefined) cfg.parallax = Boolean(p.parallax.value);
+      lastCalendarKey = "";
+      tick();
+      if (currentWeather) renderWeather(currentWeather);
+    },
+    setPaused(v) {
+      paused = !!v;
+      if (!paused) tick();
+    }
+  };
+
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+  tick();
+  fetchTehranWeather();
+  setInterval(tick, 1000);
+  setInterval(fetchTehranWeather, 20 * 60 * 1000);
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>

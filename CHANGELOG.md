@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to `tehran-wall` will be documented in this file.
+
+## [1.0.0] - 2026-12-21
+
+### Added
+- Minimal Windows system-tray WebView2 wallpaper host (`src/main.rs`, `src/desktop.rs`, `src/webview.rs`, `src/tray.rs`).
+- Portable configuration (`config.json`) and Windows startup registry toggle (`src/config.rs`).
+- GitHub updater (`src/updater.rs`) supporting atomic `theme/` updates from a GitHub branch and portable `.exe` self-updates from GitHub Releases (without `.msi`).
+- Bundled Persian Jalali Glass Clock theme (`theme/`) with offline Vazirmatn font, Iranian official holidays, Tehran live weather & 4-day forecast, real AQI smog & visibility haze, and Milad Tower cutout.
