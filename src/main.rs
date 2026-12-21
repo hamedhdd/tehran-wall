@@ -97,7 +97,7 @@ fn main() {
 
         while let Ok(menu_ev) = menu_rx.try_recv() {
             if menu_ev.id == tray.reload_item.id() {
-                let _ = webview.load_url("https://theme.localhost/index.html");
+                let _ = webview.load_url("http://theme.localhost/index.html");
             } else if menu_ev.id == tray.pause_item.id() {
                 paused = !paused;
                 tray.pause_item
@@ -130,7 +130,7 @@ fn main() {
                 match res {
                     Ok(UpdateOutcome::ThemeUpdated(sha)) => {
                         cfg.theme_sha = Some(sha);
-                        let _ = webview.load_url("https://theme.localhost/index.html");
+                        let _ = webview.load_url("http://theme.localhost/index.html");
                     }
                     Ok(UpdateOutcome::AppUpdated(_tag)) => {
                         *control_flow = ControlFlow::Exit;

@@ -2,6 +2,11 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.0.2] - 2026-12-21
+
+### Fixed
+- Use `http://theme.localhost/index.html` instead of `https://` for `wry`'s Windows custom protocol handler, resolving `ERR_CONNECTION_REFUSED`.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

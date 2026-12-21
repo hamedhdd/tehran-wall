@@ -1,6 +1,6 @@
 [package]
 name = "tehran-wall"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "Lightweight portable Windows system-tray WebView2 wallpaper host with Tehran Jalali/Weather theme & GitHub auto-updater"
 license = "MIT"

@@ -68,7 +68,7 @@ pub fn build_webview(
                     .unwrap(),
             }
         })
-        .with_url("https://theme.localhost/index.html")
+        .with_url("http://theme.localhost/index.html")
         .with_initialization_script(&init_script)
         .with_transparent(false)
         .build(window)
