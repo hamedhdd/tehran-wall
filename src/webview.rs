@@ -77,8 +77,8 @@ pub fn build_webview(
     Ok((webview, web_context))
 }
 
-pub fn build_properties_script(cfg: &Config) -> String {
-    let props = serde_json::json!({
+pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
+    serde_json::json!({
         "schemecolor": { "value": cfg.accent_color },
         "use24h": { "value": cfg.use24h },
         "showseconds": { "value": cfg.show_seconds },
@@ -88,7 +88,11 @@ pub fn build_properties_script(cfg: &Config) -> String {
         "showweather": { "value": cfg.show_weather },
         "enableanimations": { "value": cfg.enable_animations },
         "parallax": { "value": cfg.parallax }
-    });
+    })
+}
+
+pub fn build_properties_script(cfg: &Config) -> String {
+    let props = build_properties_json(cfg);
     format!(
         "window.addEventListener('DOMContentLoaded', () => {{ \
             if (window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties) {{ \
@@ -97,6 +101,17 @@ pub fn build_properties_script(cfg: &Config) -> String {
         }});",
         props
     )
+}
+
+pub fn apply_live_properties(webview: &WebView, cfg: &Config) {
+    let props = build_properties_json(cfg);
+    let js = format!(
+        "if (window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties) {{ \
+            window.wallpaperPropertyListener.applyUserProperties({}); \
+        }}",
+        props
+    );
+    let _ = webview.evaluate_script(&js);
 }
 
 pub fn set_paused(webview: &WebView, paused: bool) {

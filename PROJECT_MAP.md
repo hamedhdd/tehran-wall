@@ -11,8 +11,9 @@ tehran-wall/
 ├── src/
 │   ├── main.rs                # Single-instance mutex, event loop, tray/updater wiring
 │   ├── config.rs              # Portable config.json I/O & HKCU Run startup toggle
-│   ├── desktop.rs             # Progman/WorkerW desktop wallpaper attachment
-│   ├── webview.rs             # Wry WebView2 host & https://theme.localhost/ protocol
+│   ├── desktop.rs             # Progman/WorkerW attachment & multi-monitor enumeration
+│   ├── settings.rs            # Settings WebView2 window (display selector & live config)
+│   ├── webview.rs             # Wry WebView2 host & http://theme.localhost/ protocol
 │   ├── tray.rs                # System tray icon & context menu actions
 │   └── updater.rs             # GitHub branch theme updater & portable .exe release swapper
 └── theme/

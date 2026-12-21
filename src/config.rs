@@ -13,6 +13,7 @@ const APP_VALUE_NAME: &str = "TehranWall";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    pub display: String,
     pub github_repo: String,
     pub theme_branch: String,
     pub theme_sha: Option<String>,
@@ -32,6 +33,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            display: "primary".to_string(),
             github_repo: "hamedhdd/tehran-wall".to_string(),
             theme_branch: "main".to_string(),
             theme_sha: None,

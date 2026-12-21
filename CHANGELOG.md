@@ -2,6 +2,15 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.1.0] - 2026-12-21
+
+### Added
+- **Settings Page** (`Settings...` in system tray) to choose which display/monitor shows the wallpaper (`Primary Display`, `All Displays`, or any individual monitor) and configure theme options, accent color, GitHub repo/branch, and Windows startup live.
+- Multi-monitor enumeration (`EnumDisplayMonitors`) and live wallpaper repositioning (`desktop::reposition_wallpaper`).
+
+### Changed
+- Default `display` setting is now `"primary"` so multi-monitor setups center the clock cleanly on the primary display instead of spanning across monitor bezels.
+
 ## [1.0.2] - 2026-12-21
 
 ### Fixed

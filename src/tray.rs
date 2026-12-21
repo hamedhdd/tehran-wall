@@ -3,6 +3,7 @@ use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 pub struct TrayHandles {
     pub _tray: TrayIcon,
+    pub settings_item: MenuItem,
     pub reload_item: MenuItem,
     pub pause_item: MenuItem,
     pub update_item: MenuItem,
@@ -52,6 +53,7 @@ fn build_procedural_icon() -> Icon {
 
 pub fn build_tray(start_with_windows: bool) -> Result<TrayHandles, String> {
     let menu = Menu::new();
+    let settings_item = MenuItem::new("Settings...", true, None);
     let reload_item = MenuItem::new("Reload Theme", true, None);
     let pause_item = MenuItem::new("Pause", true, None);
     let update_item = MenuItem::new("Check for Updates (GitHub)", true, None);
@@ -59,6 +61,7 @@ pub fn build_tray(start_with_windows: bool) -> Result<TrayHandles, String> {
     let startup_item = CheckMenuItem::new("Start with Windows", true, start_with_windows, None);
     let exit_item = MenuItem::new("Exit", true, None);
 
+    menu.append(&settings_item).map_err(|e| e.to_string())?;
     menu.append(&reload_item).map_err(|e| e.to_string())?;
     menu.append(&pause_item).map_err(|e| e.to_string())?;
     menu.append(&PredefinedMenuItem::separator())
@@ -79,6 +82,7 @@ pub fn build_tray(start_with_windows: bool) -> Result<TrayHandles, String> {
 
     Ok(TrayHandles {
         _tray: tray,
+        settings_item,
         reload_item,
         pause_item,
         update_item,
