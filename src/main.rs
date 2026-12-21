@@ -38,11 +38,16 @@ fn ensure_single_instance() -> bool {
 }
 
 fn main() {
+    let paths = PortablePaths::resolve();
+    let log_path = paths.config_path.with_file_name("tehran-wall.log");
+    std::panic::set_hook(Box::new(move |info| {
+        let _ = std::fs::write(&log_path, format!("PANIC: {info}\n"));
+    }));
+
     if !ensure_single_instance() {
         return;
     }
 
-    let paths = PortablePaths::resolve();
     let mut cfg = Config::load_or_create(&paths.config_path);
 
     let event_loop = EventLoopBuilder::<AppEvent>::with_user_event().build();
@@ -61,11 +66,11 @@ fn main() {
         .build(&event_loop)
         .expect("window build failed");
 
-    desktop::attach_to_desktop(window.hwnd());
-
     let (webview, _web_context) =
         webview::build_webview(&window, &paths.theme_dir, &paths.webview_cache_dir, &cfg)
             .expect("webview build failed");
+
+    desktop::attach_to_desktop(window.hwnd());
 
     let tray = tray::build_tray(cfg.start_with_windows).expect("tray build failed");
     let mut paused = false;

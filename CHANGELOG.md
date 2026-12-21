@@ -2,6 +2,12 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.0.1] - 2026-12-21
+
+### Fixed
+- Initialize WebView2 before attaching the host window to `WorkerW`, resolving `0x80070057` (`E_INVALIDARG`) startup crash.
+- Added panic logging to `tehran-wall.log` next to the portable executable for startup diagnostics.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added
