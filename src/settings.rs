@@ -325,6 +325,19 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     <div class="row"><label for="show_calendar_grid">Monthly Jalali calendar &amp; holidays</label><input id="show_calendar_grid" type="checkbox"></div>
     <div class="row"><label for="show_gregorian">Gregorian date subtitle</label><input id="show_gregorian" type="checkbox"></div>
     <div class="row"><label for="show_weather">Tehran weather &amp; forecast card</label><input id="show_weather" type="checkbox"></div>
+    <div class="row">
+      <label for="weather_override">Weather effect mode</label>
+      <select id="weather_override">
+        <option value="auto">Live (Tehran Weather)</option>
+        <option value="clear">Clear</option>
+        <option value="partly">Partly Cloudy</option>
+        <option value="cloudy">Cloudy / Overcast</option>
+        <option value="fog">Fog / Mist</option>
+        <option value="rain">Rain</option>
+        <option value="snow">Snow</option>
+        <option value="thunder">Thunderstorm</option>
+      </select>
+    </div>
     <div class="row"><label for="show_sun_moon">Show sun / moon in sky</label><input id="show_sun_moon" type="checkbox"></div>
     <div class="row"><label for="show_pollution">Show air pollution &amp; haze effect</label><input id="show_pollution" type="checkbox"></div>
     <div class="row"><label for="enable_animations">Weather particle animations</label><input id="enable_animations" type="checkbox"></div>
@@ -384,6 +397,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     dimVal.textContent = dimInput.value + "%";
   }});
 
+  document.getElementById("weather_override").value = cfg.weather_override || "auto";
   document.getElementById("github_repo").value = cfg.github_repo || "hamedhdd/tehran-wall";
   document.getElementById("theme_branch").value = cfg.theme_branch || "main";
 
@@ -410,6 +424,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
       display: dispSel.value,
       media_path: document.getElementById("media_path").value.trim(),
       media_dim: Number(dimInput.value),
+      weather_override: document.getElementById("weather_override").value,
       accent_color: hexToNorm(document.getElementById("accent").value),
       github_repo: document.getElementById("github_repo").value.trim(),
       theme_branch: document.getElementById("theme_branch").value.trim() || "main"

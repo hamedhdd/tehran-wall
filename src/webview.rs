@@ -243,6 +243,7 @@ pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
         "showcalendargrid": { "value": cfg.show_calendar_grid },
         "showgregorian": { "value": cfg.show_gregorian },
         "showweather": { "value": cfg.show_weather },
+        "weatheroverride": { "value": cfg.weather_override },
         "showsunmoon": { "value": cfg.show_sun_moon },
         "showpollution": { "value": cfg.show_pollution },
         "enableanimations": { "value": cfg.enable_animations },

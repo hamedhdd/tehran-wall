@@ -79,7 +79,6 @@
   }
 
   body.media-mode .mountains,
-  body.media-mode #mist-band,
   body.media-mode #celestial {
     opacity: 0 !important;
   }
@@ -104,8 +103,8 @@
   #lightning {
     position: fixed;
     inset: 0;
-    z-index: 1;
-    background: rgba(226, 232, 240, 0.35);
+    z-index: 4;
+    background: rgba(226, 232, 240, 0.42);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.12s ease-out;
@@ -618,6 +617,7 @@
     showCalendarGrid: true,
     showGregorian: true,
     showWeather: true,
+    weatherOverride: "auto",
     showSunMoon: true,
     showPollution: true,
     enableAnimations: true,
@@ -850,9 +850,16 @@
     return "night";
   }
 
+  function effectiveCondition() {
+    if (cfg.weatherOverride && cfg.weatherOverride !== "auto") {
+      return cfg.weatherOverride;
+    }
+    return activeCondition;
+  }
+
   function updateAtmosphere(now) {
     const phase = getTimePhase(now);
-    const cond = activeCondition;
+    const cond = effectiveCondition();
     const isOvercast = cond === "cloudy" || cond === "fog" || cond === "rain" || cond === "snow" || cond === "thunder";
 
     const palettes = {
@@ -1015,44 +1022,67 @@
 
   function initParticles() {
     particles = [];
-    const cond = activeCondition;
+    const cond = effectiveCondition();
     const phase = getTimePhase(new Date());
 
     if (cond === "rain" || cond === "thunder") {
-      for (let i = 0; i < 140; i++) {
+      const count = cond === "thunder" ? 260 : 200;
+      for (let i = 0; i < count; i++) {
+        const depth = 0.55 + Math.random() * 0.75;
         particles.push({
           type: "rain",
-          x: Math.random() * cw,
+          x: Math.random() * (cw + 160),
           y: Math.random() * ch,
-          len: 14 + Math.random() * 18,
-          vy: 11 + Math.random() * 7,
-          vx: -1.6 - Math.random() * 0.9,
-          a: 0.18 + Math.random() * 0.28
+          len: (16 + Math.random() * 20) * depth,
+          vy: (12 + Math.random() * 8) * depth,
+          vx: (-2.0 - Math.random() * 1.2) * depth,
+          lw: 0.9 + depth * 0.9,
+          a: 0.24 + depth * 0.30
+        });
+      }
+      // Overcast storm clouds at top
+      const cloudCount = cond === "thunder" ? 14 : 10;
+      for (let i = 0; i < cloudCount; i++) {
+        particles.push({
+          type: "cloud",
+          x: Math.random() * cw,
+          y: Math.random() * ch * 0.28,
+          rx: 180 + Math.random() * 260,
+          ry: 50 + Math.random() * 65,
+          vx: 0.22 + Math.random() * 0.30,
+          a: cond === "thunder" ? 0.16 + Math.random() * 0.12 : 0.12 + Math.random() * 0.10,
+          dark: true
         });
       }
     } else if (cond === "snow") {
-      for (let i = 0; i < 95; i++) {
+      for (let i = 0; i < 150; i++) {
+        const depth = 0.5 + Math.random() * 1.0;
         particles.push({
           type: "snow",
           x: Math.random() * cw,
           y: Math.random() * ch,
-          r: 1.4 + Math.random() * 3.0,
-          vy: 0.7 + Math.random() * 1.4,
+          r: (1.4 + Math.random() * 2.8) * depth,
+          vy: (0.7 + Math.random() * 1.5) * depth,
+          sway: 0.4 + Math.random() * 0.8,
           phase: Math.random() * Math.PI * 2,
-          a: 0.35 + Math.random() * 0.55
+          a: 0.48 + depth * 0.42
         });
       }
     } else if (cond === "partly" || cond === "cloudy" || cond === "fog") {
-      const count = cond === "fog" ? 16 : 10;
+      const count = cond === "fog" ? 24 : (cond === "cloudy" ? 26 : 14);
+      const yMax = cond === "fog" ? 0.95 : (cond === "cloudy" ? 0.65 : 0.45);
       for (let i = 0; i < count; i++) {
         particles.push({
           type: "cloud",
           x: Math.random() * cw,
-          y: Math.random() * ch * 0.62,
-          rx: 140 + Math.random() * 220,
-          ry: 36 + Math.random() * 55,
-          vx: 0.12 + Math.random() * 0.22,
-          a: cond === "fog" ? 0.08 + Math.random() * 0.06 : 0.045 + Math.random() * 0.04
+          y: Math.random() * ch * yMax,
+          rx: 160 + Math.random() * 260,
+          ry: cond === "fog" ? 60 + Math.random() * 90 : 48 + Math.random() * 72,
+          vx: cond === "fog" ? 0.18 + Math.random() * 0.24 : 0.20 + Math.random() * 0.32,
+          a: cond === "fog"
+            ? 0.16 + Math.random() * 0.14
+            : (cond === "cloudy" ? 0.20 + Math.random() * 0.16 : 0.14 + Math.random() * 0.14),
+          dark: cond === "cloudy" && phase === "night"
         });
       }
     }
@@ -1150,43 +1180,54 @@
         ctx.fill();
       } else if (p.type === "cloud") {
         p.x += p.vx;
-        if (p.x - p.rx > cw) p.x = -p.rx;
-        const grad = ctx.createRadialGradient(p.x, p.y, p.rx * 0.1, p.x, p.y, p.rx);
-        grad.addColorStop(0, `rgba(226, 232, 240, ${p.a})`);
-        grad.addColorStop(1, "rgba(226, 232, 240, 0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.x - p.rx * 1.4 > cw) p.x = -p.rx * 1.4;
+        const cRgb = p.dark ? "100, 116, 139" : "235, 242, 250";
+        const drawPuff = (ox, oy, rx, ry, alpha) => {
+          const grad = ctx.createRadialGradient(p.x + ox, p.y + oy, rx * 0.12, p.x + ox, p.y + oy, rx);
+          grad.addColorStop(0, `rgba(${cRgb}, ${alpha})`);
+          grad.addColorStop(0.55, `rgba(${cRgb}, ${(alpha * 0.55).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${cRgb}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(p.x + ox, p.y + oy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        drawPuff(0, 0, p.rx, p.ry, p.a);
+        drawPuff(-p.rx * 0.38, p.ry * 0.15, p.rx * 0.65, p.ry * 0.72, p.a * 0.85);
+        drawPuff(p.rx * 0.36, p.ry * 0.12, p.rx * 0.62, p.ry * 0.70, p.a * 0.85);
       } else if (p.type === "rain") {
         p.x += p.vx;
         p.y += p.vy;
-        if (p.y > ch + 20 || p.x < -20) {
-          p.y = -20;
-          p.x = Math.random() * (cw + 120);
+        if (p.y > ch + 20 || p.x < -30) {
+          p.y = -25;
+          p.x = Math.random() * (cw + 160);
         }
-        ctx.strokeStyle = `rgba(186, 230, 253, ${p.a})`;
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(196, 232, 255, ${p.a.toFixed(3)})`;
+        ctx.lineWidth = p.lw || 1.3;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x + p.vx * 1.4, p.y + p.len);
         ctx.stroke();
       } else if (p.type === "snow") {
-        p.phase += 0.02;
-        p.x += Math.sin(p.phase) * 0.55;
+        p.phase += 0.022;
+        p.x += Math.sin(p.phase) * (p.sway || 0.6);
         p.y += p.vy;
-        if (p.y > ch + 10) {
-          p.y = -10;
+        if (p.y > ch + 12) {
+          p.y = -12;
           p.x = Math.random() * cw;
         }
-        ctx.fillStyle = `rgba(241, 245, 249, ${p.a})`;
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.6);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${p.a.toFixed(3)})`);
+        grad.addColorStop(0.6, `rgba(241, 245, 249, ${(p.a * 0.55).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(241, 245, 249, 0)");
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * 1.6, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    if (activeCondition === "thunder" && ts - lastLightning > 6500 && Math.random() < 0.006) {
+    if (effectiveCondition() === "thunder" && ts - lastLightning > 5500 && Math.random() < 0.008) {
       lastLightning = ts;
       lightningEl.style.opacity = "0.75";
       setTimeout(() => { lightningEl.style.opacity = "0"; }, 90);
@@ -1428,6 +1469,13 @@
       if (p.showweather !== undefined) {
         cfg.showWeather = Boolean(p.showweather.value);
         if (cfg.showWeather && !currentWeather) fetchTehranWeather();
+      }
+      if (p.weatheroverride !== undefined) {
+        const nextOv = String(p.weatheroverride.value || "auto");
+        if (cfg.weatherOverride !== nextOv) {
+          cfg.weatherOverride = nextOv;
+          initParticles();
+        }
       }
       if (p.showsunmoon !== undefined) cfg.showSunMoon = Boolean(p.showsunmoon.value);
       if (p.showpollution !== undefined) {

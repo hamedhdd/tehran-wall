@@ -2,6 +2,12 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.3.1] - 2026-12-21
+
+### Improved
+- Enhanced weather particle & atmosphere effects (multi-puff volumetric clouds for Partly Cloudy/Overcast, denser Fog mist, multi-depth Rain streaks, soft glowing Snowflakes, and Thunderstorm lightning visible above custom image/video backgrounds).
+- Added **Weather effect mode** in Settings (`Live (Tehran Weather)` or manual preview/override for Clear, Partly Cloudy, Cloudy, Fog, Rain, Snow, Thunderstorm).
+
 ## [1.3.0] - 2026-12-21
 
 ### Added
