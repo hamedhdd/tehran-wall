@@ -125,41 +125,6 @@
     transform: translate3d(calc(var(--px) * 0.9), calc(var(--py) * 0.55), 0);
   }
 
-  /* Milad Tower Skyline Cutout */
-  #milad-tower {
-    position: fixed;
-    left: 15%;
-    bottom: 6vh;
-    height: 48vh;
-    z-index: 2;
-    pointer-events: none;
-    transform: translate3d(calc(var(--px) * 0.42), calc(var(--py) * 0.28), 0);
-    transition: filter 1.8s ease, opacity 1.8s ease;
-  }
-
-  #milad-tower img {
-    display: block;
-    height: 100%;
-    width: auto;
-  }
-
-  @keyframes beaconPulse {
-    0%, 100% { opacity: 0.25; transform: translate(-50%, -50%) scale(0.85); }
-    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
-  }
-
-  #tower-beacon {
-    position: absolute;
-    top: 0.4%;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #ef4444;
-    box-shadow: 0 0 10px 3px rgba(239, 68, 68, 0.75);
-    animation: beaconPulse 2.4s ease-in-out infinite;
-  }
-
   /* Air Pollution / Smog Inversion Veil */
   #smog-veil {
     position: fixed;
@@ -534,12 +499,6 @@
       <path fill="var(--ridge-far)" d="M0,360 L0,210 L120,165 L250,198 L410,120 L560,175 L710,85 L835,148 L980,62 L1115,155 L1265,112 L1375,168 L1440,145 L1440,360 Z"/>
     </svg>
 
-    <!-- Milad Tower (برج میلاد) -->
-    <div id="milad-tower" aria-hidden="true">
-      <img src="./assets/milad-tower.png" alt="">
-      <div id="tower-beacon"></div>
-    </div>
-
     <svg class="mountain-layer mountain-mid" viewBox="0 0 1440 360" preserveAspectRatio="none">
       <path fill="var(--ridge-mid)" d="M0,360 L0,245 L155,195 L310,235 L480,168 L645,228 L820,152 L960,210 L1145,146 L1305,208 L1440,178 L1440,360 Z"/>
     </svg>
@@ -646,7 +605,6 @@
   const wxWindEl = document.getElementById("wx-wind");
   const wxForecastEl = document.getElementById("wx-forecast");
   const smogVeilEl = document.getElementById("smog-veil");
-  const miladTowerEl = document.getElementById("milad-tower");
   const mountainFarEl = document.querySelector(".mountain-far");
   const mountainMidEl = document.querySelector(".mountain-mid");
 
@@ -914,12 +872,6 @@
     if (mountainFarEl) {
       mountainFarEl.style.filter = `blur(${(combinedHaze * 3.6).toFixed(2)}px)`;
       mountainFarEl.style.opacity = (1 - combinedHaze * 0.52).toFixed(3);
-    }
-    if (miladTowerEl) {
-      const towerBrightness = phase === "night" ? 0.42 : (phase === "dawn" || phase === "dusk" ? 0.68 : (isOvercast ? 0.82 : 0.96));
-      const towerSepia = (phase === "dawn" || phase === "dusk") ? 0.25 : pollutionFactor * 0.22;
-      miladTowerEl.style.filter = `brightness(${towerBrightness}) sepia(${towerSepia.toFixed(2)}) blur(${(combinedHaze * 1.9).toFixed(2)}px)`;
-      miladTowerEl.style.opacity = (1 - combinedHaze * 0.35).toFixed(3);
     }
     if (mountainMidEl) {
       mountainMidEl.style.filter = `blur(${(combinedHaze * 1.4).toFixed(2)}px)`;

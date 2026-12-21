@@ -8,7 +8,7 @@ A lightweight, **portable** Windows system-tray WebView2 wallpaper host built in
 - **Truly Portable**: Stores `config.json`, `theme/`, and `webview-cache/` right next to `tehran-wall.exe` (no installer or `.msi` required).
 - **Tehran Jalali & Weather Theme** (`theme/`):
   - Persian Jalali calendar with official Iranian Solar & Islamic Lunar holidays, using bundled offline **Vazirmatn** font.
-  - Dynamic sky & Alborz mountain horizon aligned to Tehran's real sunrise/sunset (`Asia/Tehran`), plus cutout **Milad Tower** with pulsing aviation beacon.
+  - Dynamic sky & Alborz mountain horizon aligned to Tehran's real sunrise/sunset (`Asia/Tehran`).
   - Live Tehran weather, 4-day forecast, **AQI air pollution** smog/particle effects, and **visibility** haze from Open-Meteo.
 - **GitHub Auto-Updater**:
   - **Theme Updates**: Checks `github_repo` (`theme_branch`) commits and atomically updates `theme/` when new commits are pushed.
@@ -26,8 +26,7 @@ tehran-wall/
     ├── project.json
     ├── preview.svg
     └── assets/
-        ├── Vazirmatn.woff2
-        └── milad-tower.png
+        └── Vazirmatn.woff2
 ```
 
 ## Configuration (`config.json`)

@@ -21,8 +21,7 @@ tehran-wall/
     ├── project.json           # Theme metadata & property definitions
     ├── preview.svg            # Thumbnail preview
     └── assets/
-        ├── Vazirmatn.woff2    # Offline Persian variable font
-        └── milad-tower.png    # Transparent Milad Tower skyline cutout
+        └── Vazirmatn.woff2    # Offline Persian variable font
 ```
 
 ## 2. Data & Execution Flow

@@ -2,6 +2,11 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.1.1] - 2026-12-21
+
+### Removed
+- Removed Milad Tower cutout (`milad-tower.png`) from the Tehran skyline background, keeping the clean Alborz mountain horizon with AQI smog and visibility haze.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
