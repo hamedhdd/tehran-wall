@@ -27,6 +27,9 @@ fn mime_for_path(path: &Path) -> &'static str {
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
         "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "gif" => "image/gif",
+        "avif" => "image/avif",
         "woff2" => "font/woff2",
         "woff" => "font/woff",
         "mp4" | "m4v" => "video/mp4",
@@ -122,12 +125,41 @@ fn serve_video_with_range(video_path: &Path, range_header: Option<&str>) -> Resp
     }
 }
 
+fn media_kind_for_path(path: &str) -> &'static str {
+    let ext = Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "mp4" | "m4v" | "webm" | "mov" | "ogg" | "ogv" => "video",
+        "jpg" | "jpeg" | "png" | "webp" | "bmp" | "gif" | "avif" => "image",
+        _ => "",
+    }
+}
+
+fn serve_image(image_path: &Path) -> Response<std::borrow::Cow<'static, [u8]>> {
+    match fs::read(image_path) {
+        Ok(bytes) => Response::builder()
+            .status(200)
+            .header("Content-Type", mime_for_path(image_path))
+            .header("Cache-Control", "no-store")
+            .body(bytes.into())
+            .unwrap(),
+        Err(_) => Response::builder()
+            .status(404)
+            .header("Content-Type", "text/plain; charset=utf-8")
+            .body(b"Image not found".to_vec().into())
+            .unwrap(),
+    }
+}
+
 pub fn build_webview(
     window: &Window,
     theme_dir: &Path,
     cache_dir: &Path,
     cfg: &Config,
-    video_path_shared: Arc<RwLock<String>>,
+    media_path_shared: Arc<RwLock<String>>,
 ) -> Result<(WebView, WebContext), String> {
     let _ = fs::create_dir_all(cache_dir);
     let mut web_context = WebContext::new(Some(cache_dir.to_path_buf()));
@@ -137,11 +169,14 @@ pub fn build_webview(
     let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_custom_protocol("theme".into(), move |_id, request| {
             let req_path = request.uri().path().trim_start_matches('/');
-            if req_path == "__bg_video" {
-                let path_str = video_path_shared
+            if req_path == "__bg_media" || req_path == "__bg_video" {
+                let path_str = media_path_shared
                     .read()
                     .map(|g| g.clone())
                     .unwrap_or_default();
+                if media_kind_for_path(&path_str) == "image" {
+                    return serve_image(Path::new(&path_str));
+                }
                 let range_hdr = request
                     .headers()
                     .get("range")
@@ -185,16 +220,21 @@ pub fn build_webview(
     Ok((webview, web_context))
 }
 
-fn video_url_for_config(cfg: &Config) -> String {
-    if !cfg.video_enabled || cfg.video_path.trim().is_empty() {
+fn media_url_for_config(cfg: &Config) -> String {
+    if !cfg.media_enabled || cfg.media_path.trim().is_empty() {
         return String::new();
     }
     let mut hasher = DefaultHasher::new();
-    cfg.video_path.hash(&mut hasher);
-    format!("http://theme.localhost/__bg_video?v={:x}", hasher.finish())
+    cfg.media_path.hash(&mut hasher);
+    format!("http://theme.localhost/__bg_media?v={:x}", hasher.finish())
 }
 
 pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
+    let kind = if cfg.media_enabled && !cfg.media_path.trim().is_empty() {
+        media_kind_for_path(&cfg.media_path)
+    } else {
+        ""
+    };
     serde_json::json!({
         "schemecolor": { "value": cfg.accent_color },
         "use24h": { "value": cfg.use24h },
@@ -207,9 +247,10 @@ pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
         "showpollution": { "value": cfg.show_pollution },
         "enableanimations": { "value": cfg.enable_animations },
         "parallax": { "value": cfg.parallax },
-        "videoenabled": { "value": cfg.video_enabled && !cfg.video_path.trim().is_empty() },
-        "videourl": { "value": video_url_for_config(cfg) },
-        "videodim": { "value": cfg.video_dim }
+        "mediaenabled": { "value": !kind.is_empty() },
+        "mediakind": { "value": kind },
+        "mediaurl": { "value": media_url_for_config(cfg) },
+        "mediadim": { "value": cfg.media_dim }
     })
 }
 

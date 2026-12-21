@@ -24,11 +24,11 @@ impl SettingsWindow {
         self.window.id()
     }
 
-    pub fn set_video_path(&self, path: &str) {
+    pub fn set_media_path(&self, path: &str) {
         if let Ok(json_path) = serde_json::to_string(path) {
             let js = format!(
-                "document.getElementById('video_path').value = {json_path}; \
-                 document.getElementById('video_enabled').checked = true;"
+                "document.getElementById('media_path').value = {json_path}; \
+                 document.getElementById('media_enabled').checked = true;"
             );
             let _ = self.webview.evaluate_script(&js);
         }
@@ -39,14 +39,14 @@ impl SettingsWindow {
 #[serde(tag = "cmd", rename_all = "snake_case")]
 enum SettingsIpc {
     Save { config: Config },
-    BrowseVideo,
+    BrowseMedia,
 }
 
-pub fn pick_video_file() -> Option<String> {
-    let filter: Vec<u16> = "Video Files (*.mp4;*.webm;*.mov;*.m4v)\0*.mp4;*.webm;*.mov;*.m4v\0All Files (*.*)\0*.*\0\0"
+pub fn pick_media_file() -> Option<String> {
+    let filter: Vec<u16> = "Images & Videos (*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.mp4;*.webm;*.mov;*.m4v)\0*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.mp4;*.webm;*.mov;*.m4v\0Images (*.jpg;*.jpeg;*.png;*.webp;*.bmp)\0*.jpg;*.jpeg;*.png;*.webp;*.bmp\0Videos (*.mp4;*.webm;*.mov;*.m4v)\0*.mp4;*.webm;*.mov;*.m4v\0All Files (*.*)\0*.*\0\0"
         .encode_utf16()
         .collect();
-    let title: Vec<u16> = "Select Background Video\0".encode_utf16().collect();
+    let title: Vec<u16> = "Select Background Image or Video\0".encode_utf16().collect();
     let mut file_buf = vec![0u16; 1024];
 
     let mut ofn = OPENFILENAMEW::default();
@@ -95,8 +95,8 @@ pub fn open_settings_window(
                     SettingsIpc::Save { config } => {
                         let _ = proxy.send_event(AppEvent::SaveSettings(config));
                     }
-                    SettingsIpc::BrowseVideo => {
-                        let _ = proxy.send_event(AppEvent::BrowseVideo);
+                    SettingsIpc::BrowseMedia => {
+                        let _ = proxy.send_event(AppEvent::BrowseMedia);
                     }
                 }
             }
@@ -287,31 +287,31 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
 </head>
 <body>
   <h1>Tehran Wall Settings</h1>
-  <p class="sub">Choose display, live video background (macOS lockscreen style), and floating widgets.</p>
+  <p class="sub">Choose display, custom image or live video background, and floating widgets.</p>
 
   <div class="section">
-    <div class="section-title">Display &amp; Live Background</div>
+    <div class="section-title">Display &amp; Custom Background</div>
     <div class="row">
       <label for="display">Wallpaper monitor</label>
       <select id="display"></select>
     </div>
     <div class="row">
-      <label for="video_enabled">Use live video background</label>
-      <input id="video_enabled" type="checkbox">
+      <label for="media_enabled">Use custom image or video background</label>
+      <input id="media_enabled" type="checkbox">
     </div>
     <div class="row">
-      <label for="video_path">Video file</label>
+      <label for="media_path">Image or video file</label>
       <div class="file-group">
-        <input id="video_path" type="text" placeholder="Choose .mp4 / .webm / .mov">
+        <input id="media_path" type="text" placeholder="Choose .jpg / .png / .mp4 / .webm">
         <button id="btn_browse" class="btn-secondary" type="button">Browse</button>
         <button id="btn_clear" class="btn-secondary" type="button">Clear</button>
       </div>
     </div>
     <div class="row">
-      <label for="video_dim">Video dim scrim</label>
+      <label for="media_dim">Background dim scrim</label>
       <div class="range-group">
-        <input id="video_dim" type="range" min="0" max="75" step="5">
-        <span id="video_dim_val" class="range-val">25%</span>
+        <input id="media_dim" type="range" min="0" max="75" step="5">
+        <span id="media_dim_val" class="range-val">25%</span>
       </div>
     </div>
   </div>
@@ -367,7 +367,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
   dispSel.value = cfg.display || "primary";
 
   const boolFields = [
-    "video_enabled", "use24h", "show_seconds", "persian_digits",
+    "media_enabled", "use24h", "show_seconds", "persian_digits",
     "show_calendar_grid", "show_gregorian", "show_weather",
     "show_sun_moon", "show_pollution", "enable_animations",
     "parallax", "auto_update", "start_with_windows"
@@ -375,10 +375,10 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
   for (const f of boolFields) {{
     document.getElementById(f).checked = Boolean(cfg[f]);
   }}
-  document.getElementById("video_path").value = cfg.video_path || "";
-  const dimInput = document.getElementById("video_dim");
-  const dimVal = document.getElementById("video_dim_val");
-  dimInput.value = String(cfg.video_dim != null ? cfg.video_dim : 25);
+  document.getElementById("media_path").value = cfg.media_path || "";
+  const dimInput = document.getElementById("media_dim");
+  const dimVal = document.getElementById("media_dim_val");
+  dimInput.value = String(cfg.media_dim != null ? cfg.media_dim : 25);
   dimVal.textContent = dimInput.value + "%";
   dimInput.addEventListener("input", () => {{
     dimVal.textContent = dimInput.value + "%";
@@ -388,12 +388,12 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
   document.getElementById("theme_branch").value = cfg.theme_branch || "main";
 
   document.getElementById("btn_browse").addEventListener("click", () => {{
-    window.ipc.postMessage(JSON.stringify({{ cmd: "browse_video" }}));
+    window.ipc.postMessage(JSON.stringify({{ cmd: "browse_media" }}));
   }});
 
   document.getElementById("btn_clear").addEventListener("click", () => {{
-    document.getElementById("video_path").value = "";
-    document.getElementById("video_enabled").checked = false;
+    document.getElementById("media_path").value = "";
+    document.getElementById("media_enabled").checked = false;
   }});
 
   function hexToNorm(hex) {{
@@ -408,8 +408,8 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     const next = {{
       ...cfg,
       display: dispSel.value,
-      video_path: document.getElementById("video_path").value.trim(),
-      video_dim: Number(dimInput.value),
+      media_path: document.getElementById("media_path").value.trim(),
+      media_dim: Number(dimInput.value),
       accent_color: hexToNorm(document.getElementById("accent").value),
       github_repo: document.getElementById("github_repo").value.trim(),
       theme_branch: document.getElementById("theme_branch").value.trim() || "main"

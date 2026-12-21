@@ -30,9 +30,12 @@ pub struct Config {
     pub show_pollution: bool,
     pub enable_animations: bool,
     pub parallax: bool,
-    pub video_enabled: bool,
-    pub video_path: String,
-    pub video_dim: u8,
+    #[serde(alias = "video_enabled")]
+    pub media_enabled: bool,
+    #[serde(alias = "video_path")]
+    pub media_path: String,
+    #[serde(alias = "video_dim")]
+    pub media_dim: u8,
 }
 
 impl Default for Config {
@@ -55,9 +58,9 @@ impl Default for Config {
             show_pollution: true,
             enable_animations: true,
             parallax: true,
-            video_enabled: false,
-            video_path: String::new(),
-            video_dim: 25,
+            media_enabled: false,
+            media_path: String::new(),
+            media_dim: 25,
         }
     }
 }

@@ -2,6 +2,11 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- **Selectable Image or Video Background**: Users can now pick either a local image (`.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, `.gif`, `.avif`) or a live video (`.mp4`, `.webm`, `.mov`, `.m4v`) via the Settings file picker, with frosted-glass floating widgets, dim scrim, and smooth mouse parallax.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

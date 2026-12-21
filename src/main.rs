@@ -24,8 +24,8 @@ use windows::Win32::System::Threading::CreateMutexW;
 pub enum AppEvent {
     UpdateResult(Result<UpdateOutcome, String>),
     SaveSettings(Config),
-    BrowseVideo,
-    VideoPicked(String),
+    BrowseMedia,
+    MediaPicked(String),
 }
 
 fn ensure_single_instance() -> bool {
@@ -54,7 +54,7 @@ fn main() {
     }
 
     let mut cfg = Config::load_or_create(&paths.config_path);
-    let video_path_shared = Arc::new(RwLock::new(cfg.video_path.clone()));
+    let media_path_shared = Arc::new(RwLock::new(cfg.media_path.clone()));
 
     let event_loop = EventLoopBuilder::<AppEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -80,7 +80,7 @@ fn main() {
         &paths.theme_dir,
         &paths.webview_cache_dir,
         &cfg,
-        video_path_shared.clone(),
+        media_path_shared.clone(),
     )
     .expect("webview build failed");
 
@@ -168,24 +168,24 @@ fn main() {
                     Ok(UpdateOutcome::UpToDate) | Err(_) => {}
                 }
             }
-            Event::UserEvent(AppEvent::BrowseVideo) => {
+            Event::UserEvent(AppEvent::BrowseMedia) => {
                 let bg_proxy = proxy.clone();
                 std::thread::spawn(move || {
-                    if let Some(picked) = settings::pick_video_file() {
-                        let _ = bg_proxy.send_event(AppEvent::VideoPicked(picked));
+                    if let Some(picked) = settings::pick_media_file() {
+                        let _ = bg_proxy.send_event(AppEvent::MediaPicked(picked));
                     }
                 });
             }
-            Event::UserEvent(AppEvent::VideoPicked(path)) => {
+            Event::UserEvent(AppEvent::MediaPicked(path)) => {
                 if let Some(ref sw) = settings_win {
-                    sw.set_video_path(&path);
+                    sw.set_media_path(&path);
                 }
             }
             Event::UserEvent(AppEvent::SaveSettings(new_cfg)) => {
                 let display_changed = cfg.display != new_cfg.display;
                 let startup_changed = cfg.start_with_windows != new_cfg.start_with_windows;
-                if let Ok(mut guard) = video_path_shared.write() {
-                    *guard = new_cfg.video_path.clone();
+                if let Ok(mut guard) = media_path_shared.write() {
+                    *guard = new_cfg.media_path.clone();
                 }
                 cfg = new_cfg;
                 let _ = cfg.save(&paths.config_path);

@@ -58,7 +58,8 @@
     transition: background 1.8s ease, opacity 0.8s ease;
   }
 
-  /* macOS Lockscreen Live Video Background */
+  /* macOS Lockscreen Custom Image / Live Video Background */
+  #bg-image,
   #bg-video {
     position: fixed;
     inset: -16px;
@@ -72,13 +73,14 @@
     transition: opacity 0.9s ease;
   }
 
-  body.video-mode #bg-video {
+  body.video-mode #bg-video,
+  body.image-mode #bg-image {
     opacity: 1;
   }
 
-  body.video-mode .mountains,
-  body.video-mode #mist-band,
-  body.video-mode #celestial {
+  body.media-mode .mountains,
+  body.media-mode #mist-band,
+  body.media-mode #celestial {
     opacity: 0 !important;
   }
 
@@ -92,7 +94,7 @@
     transition: opacity 0.6s ease;
   }
 
-  body.video-mode .glass-card {
+  body.media-mode .glass-card {
     background: rgba(14, 20, 32, 0.44);
     border-color: rgba(255, 255, 255, 0.16);
     backdrop-filter: blur(28px) saturate(160%);
@@ -534,6 +536,7 @@
   <div id="lightning"></div>
   <div id="celestial"></div>
   <div id="glow"></div>
+  <img id="bg-image" alt="">
   <video id="bg-video" autoplay muted loop playsinline></video>
   <div id="video-scrim" aria-hidden="true"></div>
 
@@ -619,16 +622,18 @@
     showPollution: true,
     enableAnimations: true,
     parallax: true,
-    videoEnabled: false,
-    videoUrl: "",
-    videoDim: 25
+    mediaEnabled: false,
+    mediaKind: "",
+    mediaUrl: "",
+    mediaDim: 25
   };
   let paused = false;
   let lastCalendarKey = "";
   let currentWeather = null;
   let currentAqi = null;
   let activeCondition = "clear";
-  let activeVideoUrl = "";
+  let activeMediaUrl = "";
+  let activeMediaKind = "";
 
   const timeEl = document.getElementById("time");
   const jalaliEl = document.getElementById("jalali-date");
@@ -656,6 +661,7 @@
   const smogVeilEl = document.getElementById("smog-veil");
   const mountainFarEl = document.querySelector(".mountain-far");
   const mountainMidEl = document.querySelector(".mountain-mid");
+  const bgImageEl = document.getElementById("bg-image");
   const bgVideoEl = document.getElementById("bg-video");
   const videoScrimEl = document.getElementById("video-scrim");
 
@@ -931,33 +937,61 @@
     }
   }
 
-  function updateVideoBackground() {
-    const useVideo = Boolean(cfg.videoEnabled && cfg.videoUrl);
-    if (useVideo) {
+  function updateMediaBackground() {
+    const useMedia = Boolean(cfg.mediaEnabled && cfg.mediaUrl && cfg.mediaKind);
+    if (!useMedia) {
+      document.body.classList.remove("media-mode", "video-mode", "image-mode");
+      videoScrimEl.style.opacity = "0";
+      if (activeMediaUrl) {
+        activeMediaUrl = "";
+        activeMediaKind = "";
+        bgVideoEl.pause();
+        bgVideoEl.removeAttribute("src");
+        bgVideoEl.load();
+        bgImageEl.removeAttribute("src");
+      }
+      return;
+    }
+
+    document.body.classList.add("media-mode");
+    videoScrimEl.style.opacity = (Math.max(0, Math.min(80, cfg.mediaDim)) / 100).toFixed(2);
+
+    if (cfg.mediaKind === "image") {
+      document.body.classList.add("image-mode");
+      document.body.classList.remove("video-mode");
+      bgVideoEl.pause();
+      if (activeMediaKind === "video") {
+        bgVideoEl.removeAttribute("src");
+        bgVideoEl.load();
+      }
+      if (activeMediaUrl !== cfg.mediaUrl || activeMediaKind !== "image") {
+        activeMediaUrl = cfg.mediaUrl;
+        activeMediaKind = "image";
+        bgImageEl.src = cfg.mediaUrl;
+      }
+    } else {
       document.body.classList.add("video-mode");
-      videoScrimEl.style.opacity = (Math.max(0, Math.min(80, cfg.videoDim)) / 100).toFixed(2);
-      if (activeVideoUrl !== cfg.videoUrl) {
-        activeVideoUrl = cfg.videoUrl;
-        bgVideoEl.src = cfg.videoUrl;
+      document.body.classList.remove("image-mode");
+      bgImageEl.removeAttribute("src");
+      if (activeMediaUrl !== cfg.mediaUrl || activeMediaKind !== "video") {
+        activeMediaUrl = cfg.mediaUrl;
+        activeMediaKind = "video";
+        bgVideoEl.src = cfg.mediaUrl;
         bgVideoEl.load();
       }
       if (!paused) {
         bgVideoEl.play().catch(() => {});
       }
-    } else {
-      document.body.classList.remove("video-mode");
-      videoScrimEl.style.opacity = "0";
-      if (activeVideoUrl) {
-        activeVideoUrl = "";
-        bgVideoEl.pause();
-        bgVideoEl.removeAttribute("src");
-        bgVideoEl.load();
-      }
     }
   }
 
   bgVideoEl.addEventListener("error", () => {
-    document.body.classList.remove("video-mode");
+    document.body.classList.remove("media-mode", "video-mode");
+    videoScrimEl.style.opacity = "0";
+  });
+
+  bgImageEl.addEventListener("error", () => {
+    document.body.classList.remove("media-mode", "image-mode");
     videoScrimEl.style.opacity = "0";
   });
 
@@ -1402,11 +1436,12 @@
       }
       if (p.enableanimations !== undefined) cfg.enableAnimations = Boolean(p.enableanimations.value);
       if (p.parallax !== undefined) cfg.parallax = Boolean(p.parallax.value);
-      if (p.videoenabled !== undefined) cfg.videoEnabled = Boolean(p.videoenabled.value);
-      if (p.videourl !== undefined) cfg.videoUrl = String(p.videourl.value || "");
-      if (p.videodim !== undefined) cfg.videoDim = Number(p.videodim.value);
+      if (p.mediaenabled !== undefined) cfg.mediaEnabled = Boolean(p.mediaenabled.value);
+      if (p.mediakind !== undefined) cfg.mediaKind = String(p.mediakind.value || "");
+      if (p.mediaurl !== undefined) cfg.mediaUrl = String(p.mediaurl.value || "");
+      if (p.mediadim !== undefined) cfg.mediaDim = Number(p.mediadim.value);
       lastCalendarKey = "";
-      updateVideoBackground();
+      updateMediaBackground();
       tick();
       if (currentWeather) renderWeather(currentWeather);
     },
@@ -1415,7 +1450,9 @@
       if (paused) {
         bgVideoEl.pause();
       } else {
-        if (cfg.videoEnabled && activeVideoUrl) bgVideoEl.play().catch(() => {});
+        if (cfg.mediaEnabled && activeMediaKind === "video" && activeMediaUrl) {
+          bgVideoEl.play().catch(() => {});
+        }
         tick();
       }
     }

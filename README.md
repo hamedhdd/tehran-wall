@@ -48,9 +48,9 @@ Created automatically next to `tehran-wall.exe` on first launch:
 | `show_weather` | `true` | Show live Tehran weather, AQI, visibility, and 4-day forecast |
 | `show_sun_moon` | `true` | Show or hide the sun/moon celestial body |
 | `show_pollution` | `true` | Show or hide the AQI air pollution smog & visibility haze |
-| `video_enabled` | `false` | Enable optional macOS lockscreen-style looping video background |
-| `video_path` | `""` | Local path to `.mp4` / `.webm` / `.mov` background video |
-| `video_dim` | `25` | Dark vignette scrim opacity (`0–75%`) over background video |
+| `media_enabled` | `false` | Enable optional custom image or macOS-style looping video background |
+| `media_path` | `""` | Local path to image (`.jpg`/`.png`/`.webp`) or video (`.mp4`/`.webm`/`.mov`) |
+| `media_dim` | `25` | Dark vignette scrim opacity (`0–75%`) over background media |
 | `enable_animations` | `true` | Enable particle and sky animations |
 | `parallax` | `true` | Enable mouse parallax |
 
