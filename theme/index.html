@@ -614,6 +614,7 @@
     showSeconds: false,
     persianDigits: true,
     showCalendarGrid: true,
+    hijriOffset: -1,
     showGregorian: true,
     showWeather: true,
     weatherOverride: "auto",
@@ -718,7 +719,13 @@
   function getIslamicParts(date) {
     if (!islamicFmt) return null;
     try {
-      const parts = islamicFmt.formatToParts(date);
+      const shifted = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate() + (Number(cfg.hijriOffset) || 0),
+        12, 0, 0
+      );
+      const parts = islamicFmt.formatToParts(shifted);
       const out = {};
       for (const p of parts) {
         if (p.type === "month" || p.type === "day") out[p.type] = Number(p.value);
@@ -1361,7 +1368,7 @@
     if (!cfg.showCalendarGrid) return;
 
     const { year: jy, month: jm, day: jd } = getJalaliParts(now);
-    const cacheKey = `${jy}-${jm}-${jd}-${cfg.persianDigits}`;
+    const cacheKey = `${jy}-${jm}-${jd}-${cfg.persianDigits}-${cfg.hijriOffset}`;
     if (cacheKey === lastCalendarKey) return;
     lastCalendarKey = cacheKey;
 
@@ -1464,6 +1471,7 @@
       if (p.showseconds !== undefined) cfg.showSeconds = Boolean(p.showseconds.value);
       if (p.persiandigits !== undefined) cfg.persianDigits = Boolean(p.persiandigits.value);
       if (p.showcalendargrid !== undefined) cfg.showCalendarGrid = Boolean(p.showcalendargrid.value);
+      if (p.hijrioffset !== undefined) cfg.hijriOffset = Number(p.hijrioffset.value);
       if (p.showgregorian !== undefined) cfg.showGregorian = Boolean(p.showgregorian.value);
       if (p.showweather !== undefined) {
         cfg.showWeather = Boolean(p.showweather.value);

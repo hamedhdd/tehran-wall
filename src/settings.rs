@@ -323,6 +323,15 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     <div class="row"><label for="show_seconds">Show seconds</label><input id="show_seconds" type="checkbox"></div>
     <div class="row"><label for="persian_digits">Persian digits (۰-۹)</label><input id="persian_digits" type="checkbox"></div>
     <div class="row"><label for="show_calendar_grid">Monthly Jalali calendar &amp; holidays</label><input id="show_calendar_grid" type="checkbox"></div>
+    <div class="row">
+      <label for="hijri_offset">Islamic holiday alignment</label>
+      <select id="hijri_offset">
+        <option value="-1">Iran Standard (+1 day vs Umm al-Qura)</option>
+        <option value="0">Umm al-Qura (No offset)</option>
+        <option value="-2">+2 days</option>
+        <option value="1">-1 day</option>
+      </select>
+    </div>
     <div class="row"><label for="show_gregorian">Gregorian date subtitle</label><input id="show_gregorian" type="checkbox"></div>
     <div class="row"><label for="show_weather">Tehran weather &amp; forecast card</label><input id="show_weather" type="checkbox"></div>
     <div class="row">
@@ -397,6 +406,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
     dimVal.textContent = dimInput.value + "%";
   }});
 
+  document.getElementById("hijri_offset").value = String(cfg.hijri_offset != null ? cfg.hijri_offset : -1);
   document.getElementById("weather_override").value = cfg.weather_override || "auto";
   document.getElementById("github_repo").value = cfg.github_repo || "hamedhdd/tehran-wall";
   document.getElementById("theme_branch").value = cfg.theme_branch || "main";
@@ -424,6 +434,7 @@ fn build_settings_html(cfg: &Config, displays: &[DisplayInfo]) -> String {
       display: dispSel.value,
       media_path: document.getElementById("media_path").value.trim(),
       media_dim: Number(dimInput.value),
+      hijri_offset: Number(document.getElementById("hijri_offset").value),
       weather_override: document.getElementById("weather_override").value,
       accent_color: hexToNorm(document.getElementById("accent").value),
       github_repo: document.getElementById("github_repo").value.trim(),

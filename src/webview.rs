@@ -241,6 +241,7 @@ pub fn build_properties_json(cfg: &Config) -> serde_json::Value {
         "showseconds": { "value": cfg.show_seconds },
         "persiandigits": { "value": cfg.persian_digits },
         "showcalendargrid": { "value": cfg.show_calendar_grid },
+        "hijrioffset": { "value": cfg.hijri_offset },
         "showgregorian": { "value": cfg.show_gregorian },
         "showweather": { "value": cfg.show_weather },
         "weatheroverride": { "value": cfg.weather_override },

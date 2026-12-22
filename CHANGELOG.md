@@ -2,6 +2,11 @@
 
 All notable changes to `tehran-wall` will be documented in this file.
 
+## [1.3.3] - 2026-12-22
+
+### Fixed
+- Aligned Islamic (Hijri Qamari) holidays to Iran's official calendar by applying a default `-1 day` shift relative to `islamic-umalqura` (fixing holidays appearing one day early), and added an **Islamic holiday alignment** selector in Settings.
+
 ## [1.3.2] - 2026-12-21
 
 ### Fixed
